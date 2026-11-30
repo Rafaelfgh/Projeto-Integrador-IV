@@ -167,6 +167,7 @@ const GestaoFuncionarios = () => {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
         body: {
           acao: 'criar',
+          condominio_id: condominioId,
           nome: form.nome,
           email: form.email,
           especialidades: form.especialidades,
@@ -239,7 +240,7 @@ const GestaoFuncionarios = () => {
     setOcupado(true);
     try {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
-        body: { acao: 'foto', funcionario_id: funcionario.id, foto: dataUrl },
+        body: { acao: 'foto', condominio_id: condominioId, funcionario_id: funcionario.id, foto: dataUrl },
       });
       if (error || data?.error) throw new Error(await erroDaFuncao(error, data));
       esquecerFoto(data.foto);
@@ -259,7 +260,7 @@ const GestaoFuncionarios = () => {
     setOcupado(true);
     try {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
-        body: { acao: 'remover', funcionario_id: remover.id },
+        body: { acao: 'remover', condominio_id: condominioId, funcionario_id: remover.id },
       });
       if (error || data?.error) throw new Error(await erroDaFuncao(error, data));
       setFuncionarios(prev => prev.filter(f => f.id !== remover.id));

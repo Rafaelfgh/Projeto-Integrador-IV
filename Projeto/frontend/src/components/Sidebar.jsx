@@ -21,6 +21,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const contadores = useContadoresGestao(ehGestao);
   const recados = useRecadosNaoLidos(ehGestao || visualContext === 'FUNCIONARIO');
   const ehPorteiro = visualContext === 'FUNCIONARIO' && currentUser?.porteiro;
+  // Gestor de condomínios (síndico profissional): só funções de gestão, nada de morador
+  const gestor = visualContext === 'SINDICO' && !!currentUser?.profissional;
 
   // Encomendas do meu apartamento ainda na portaria (morador e síndico, que também mora)
   const moraNoPredio = (visualContext === 'MORADOR' || visualContext === 'SINDICO') && !!currentUser?.apartamento;
@@ -69,7 +71,9 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   // Barra inferior do celular: os destinos mais usados de cada perfil + "Menu" (abre o menu completo)
   const ITENS_INFERIOR = {
     MORADOR: [['/avisos', Megaphone, 'Avisos'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/reservas', CalendarDays, 'Reservas']],
-    SINDICO: [['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
+    SINDICO: gestor
+      ? [['/central', Building, 'Central'], ['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/recados', Mail, 'Recados', recados.total]]
+      : [['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
     FUNCIONARIO: [...(ehPorteiro ? [['/encomendas', Package, 'Encomendas']] : []), ['/painel-funcionario', PenTool, 'Tarefas'], ['/recados', Mail, 'Recados', recados.total], ['/avisos', Megaphone, 'Avisos']],
     MASTER: [['/painel-master?tab=overview', LayoutDashboard, 'Visão'], ['/feed', Activity, 'Mural'], ['/painel-master?tab=usuarios', Users, 'Moradores', contadores.moradores_pendentes], ['/funcionarios', ShieldCheck, 'Funcionários']],
     DEV: [['/painel-dev', Building, 'Condomínios'], ['/exclusoes-conta', UserX, 'Exclusões']],
@@ -119,6 +123,16 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
         {/* ── Nav ── */}
         <div className="sidebar-nav-container">
 
+          {/* SECTION: MINHA GESTÃO (Gestor de condomínios) */}
+          {gestor && (
+            <div className="nav-group">
+              <p className="nav-section-title">Minha gestão</p>
+              <nav className="nav-list">
+                {navItem('/central', Building, 'Central')}
+              </nav>
+            </div>
+          )}
+
           {/* SECTION: WORKSPACE (Morador, Sindico) */}
           {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && (
             <div className="nav-group">
@@ -128,8 +142,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {visualContext === 'MORADOR' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
                 {navItem('/feed', Activity, 'Mural de Ocorrências', '')}
                 {visualContext === 'SINDICO' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
-                {navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
-                {navItem('/reservas', CalendarDays, 'Reservas')}
+                {!gestor && navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
+                {!gestor && navItem('/reservas', CalendarDays, 'Reservas')}
                 {moraNoPredio && navItem('/minhas-encomendas', Package, 'Minhas Encomendas', null, encomendas)}
                 {visualContext === 'SINDICO' && navItem('/recados', Mail, 'Recados', null, recados.total)}
               </nav>
@@ -137,7 +151,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
           )}
 
           {/* SECTION: SERVIÇOS (Morador, Sindico) */}
-          {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && (
+          {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && !gestor && (
             <div className="nav-group">
               <p className="nav-section-title">Serviços e Apoio</p>
               <nav className="nav-list">
@@ -234,7 +248,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
               <span className="sidebar-user-role">
                 {currentUser?.role === 'DEV' ? '● Equipe Habitare' :
                  currentUser?.role === 'MASTER' ? '● Master' :
-                 currentUser?.role === 'SINDICO' ? '● Síndico' :
+                 currentUser?.role === 'SINDICO' ? (currentUser?.profissional ? '● Gestor de condomínios' : '● Síndico') :
                  currentUser?.role === 'FUNCIONARIO' ? '● Funcionário' :
                  currentUser?.role === 'MORADOR' ? '● Morador' :
                  `● ${currentUser?.role || ''}`}

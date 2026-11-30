@@ -1,4 +1,5 @@
 import { supabase } from '../backend/supabaseClient';
+import { escolherCondominio, CHAVE_CONDOMINIO_GESTOR } from '../utils/gestor';
 
 // Converte o retorno da RPC meu_perfil() no formato usado pelas telas
 const perfilParaUsuario = (perfil) => ({
@@ -31,5 +32,16 @@ const perfilParaUsuario = (perfil) => ({
 export const carregarPerfil = async () => {
   const { data, error } = await supabase.rpc('meu_perfil');
   if (error) throw error;
-  return data ? perfilParaUsuario(data) : null;
+  if (!data) return null;
+  const usuario = perfilParaUsuario(data);
+  if (usuario.profissional) {
+    // Gestor: abre o condomínio que deixou escolhido neste aparelho (se ainda administra)
+    let salvo = null;
+    try { salvo = localStorage.getItem(CHAVE_CONDOMINIO_GESTOR); } catch { /* sem armazenamento */ }
+    const id = escolherCondominio(usuario.condominios, salvo);
+    usuario.condominio_id = id;
+    usuario.condominio_nome = usuario.condominios.find(c => c.id === id)?.nome || '';
+    usuario.unidade = usuario.condominio_nome || 'Gestor de condomínios';
+  }
+  return usuario;
 };

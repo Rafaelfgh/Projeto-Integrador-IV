@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import GestorSemCondominio from '../pages/GestorSemCondominio';
 
 const INICIO_POR_PAPEL = {
   DEV: '/painel-dev',
@@ -38,9 +39,11 @@ const mensagemBloqueio = (usuario) => {
   };
 };
 
-const ProtectedRoute = ({ allowedRoles }) => {
+// exigeMorador: telas de quem mora no prédio (nova ocorrência, reservas…) — o gestor de condomínios não entra
+const ProtectedRoute = ({ allowedRoles, exigeMorador = false }) => {
   const { currentUser, logout, sessaoPronta } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -81,6 +84,14 @@ const ProtectedRoute = ({ allowedRoles }) => {
         </div>
       </div>
     );
+  }
+
+  // Gestor de condomínios: sem condomínio, espera ser nomeado (o Perfil continua aberto);
+  // telas de morador não existem para ele
+  if (currentUser.profissional) {
+    if (!currentUser.condominio_id && pathname !== '/perfil') return <GestorSemCondominio />;
+    if (exigeMorador || (allowedRoles && !allowedRoles.includes('SINDICO'))) return <Navigate to="/central" replace />;
+    return <Outlet />;
   }
 
   // Master vê as telas do condomínio (inclusive "ver como"), mas não as da equipe Dev

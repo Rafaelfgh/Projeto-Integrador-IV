@@ -52,15 +52,17 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} exigeMorador />}>
             <Route path="/ocorrencia" element={<Ocorrencia />} />
             <Route path="/reclamacao" element={<Reclamacao />} />
-            <Route path="/feed" element={<FeedOcorrencias />} />
             <Route path="/solicitacoes" element={<MinhasSolicitacoes />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} />}>
+            <Route path="/feed" element={<FeedOcorrencias />} />
           </Route>
 
           {/* Encomendas: o morador (e o síndico, que também mora) vê as do apartamento; o livro é da portaria e da gestão */}
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/minhas-encomendas" element={<Encomendas key="minhas" modo="minhas" />} />
           </Route>
           <Route element={<ProtectedRoute allowedRoles={['FUNCIONARIO', 'SINDICO', 'MASTER']} />}>
@@ -68,7 +70,7 @@ function App() {
           </Route>
 
           {/* Reservas de dependências: morador e síndico */}
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/reservas" element={<Reservas />} />
           </Route>
           

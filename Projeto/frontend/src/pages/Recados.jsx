@@ -58,6 +58,7 @@ const Recados = () => {
       supabase
         .from('recados')
         .select('id, titulo, texto, para_todos, autor_nome, created_at, encerrado_em, encerrado_motivo, recado_destinatarios(funcionario_id), recado_respostas(count)')
+        .eq('condominio_id', condominioId)
         .order('created_at', { ascending: false }),
       supabase.from('Funcionarios').select('id, nome, foto, status').eq('condominio_id', condominioId).order('nome'),
     ]);
@@ -117,6 +118,7 @@ const Recados = () => {
         p_texto: form.texto.trim(),
         p_para_todos: form.paraTodos,
         p_funcionarios: form.paraTodos ? [] : form.escolhidos,
+        p_condominio: condominioId,
       });
       if (error) throw new Error(error.hint ? error.message : `Não foi possível enviar o recado: ${error.message}`);
       setCriando(false);

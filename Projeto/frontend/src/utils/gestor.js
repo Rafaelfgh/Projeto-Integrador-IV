@@ -11,3 +11,13 @@ export const normalizarUsuario = (texto) =>
 
 // Mesma regra do banco (check da coluna sindicos_profissionais.usuario)
 export const usuarioValido = (u) => /^[a-z0-9._]{3,30}$/.test(String(u ?? ''));
+
+// Chave do aparelho com o condomínio que o gestor deixou aberto
+export const CHAVE_CONDOMINIO_GESTOR = 'habitare:condominio-gestor';
+
+// O salvo, se ele ainda administra esse condomínio; senão o primeiro; sem nenhum, null
+export const escolherCondominio = (lista, salvo) => {
+  if (!Array.isArray(lista) || lista.length === 0) return null;
+  const alvo = Number(salvo);
+  return lista.some(c => c.id === alvo) ? alvo : lista[0].id;
+};

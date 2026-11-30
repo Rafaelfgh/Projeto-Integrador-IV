@@ -1,5 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
-import { normalizarUsuario, usuarioValido } from './gestor';
+import { normalizarUsuario, usuarioValido, escolherCondominio } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -148,5 +148,19 @@ describe('@ do gestor de condomínios', () => {
     expect(usuarioValido('ab')).toBe(false);
     expect(usuarioValido('carlos_s.2')).toBe(true);
     expect(usuarioValido('carlos-s')).toBe(false);
+  });
+});
+
+describe('condomínio aberto pelo gestor', () => {
+  const lista = [{ id: 4 }, { id: 12 }];
+  it('mantém o escolhido no aparelho se ele ainda estiver na lista', () => {
+    expect(escolherCondominio(lista, 12)).toBe(12);
+  });
+  it('volta para o primeiro se o salvo não estiver mais na lista', () => {
+    expect(escolherCondominio(lista, 99)).toBe(4);
+    expect(escolherCondominio(lista, null)).toBe(4);
+  });
+  it('sem condomínios, nenhum', () => {
+    expect(escolherCondominio([], 4)).toBeNull();
   });
 });

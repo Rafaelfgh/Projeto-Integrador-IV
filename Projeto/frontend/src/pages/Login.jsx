@@ -39,7 +39,7 @@ const FAISCAS = Array.from({ length: 6 }, () => {
 });
 
 // Tela inicial de cada perfil depois do login
-const destinoPorPapel = (papel) => ({
+const destinoPorPapel = (papel, profissional = false) => (profissional ? '/central' : {
   DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/painel', FUNCIONARIO: '/painel-funcionario',
 }[papel] || '/avisos');
 
@@ -91,7 +91,7 @@ const Login = () => {
         if (!ativo) return;
         if (perfil) {
           loginRef.current(perfil);
-          navigate(destinoPorPapel(perfil.role), { replace: true });
+          navigate(destinoPorPapel(perfil.role, perfil.profissional), { replace: true });
         } else if (viaGoogle) {
           navigate('/cadastro?google=1', { replace: true });
         } else {
@@ -183,7 +183,7 @@ const Login = () => {
       login(userData);
 
       // 3. Redirecionamento por papel
-      navigate(destinoPorPapel(userData.role));
+      navigate(destinoPorPapel(userData.role, userData.profissional));
 
     } catch (error) {
       console.error('Erro no login:', error);

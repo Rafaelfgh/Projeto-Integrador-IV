@@ -12,24 +12,26 @@ export const avisarMudancaOcorrencias = () => window.dispatchEvent(new Event(EVE
 // moradores_pendentes = moradores aguardando aprovação (bolinha do master).
 // Guardados entre as trocas de tela: o menu mostra o último valor na hora e só
 // busca de novo se já passou um tempinho (ou se alguém avisou que mudou).
-// O cache é de UM usuário: trocou de conta, descarta (senão mostrava o número do anterior).
-const ZERADO = { analise: 0, pessoais: 0, abertas_paradas: 0, andamento_parados: 0, reclamacoes_abertas: 0, moradores_pendentes: 0 };
+// O cache é de UM usuário em UM condomínio: trocou de conta ou de condomínio (gestor), descarta.
+const ZERADO = { analise: 0, pessoais: 0, abertas_paradas: 0, andamento_parados: 0, urgentes: 0, reclamacoes_abertas: 0, moradores_pendentes: 0 };
 let cache = { usuario: null, valor: ZERADO, em: 0 };
 const VALIDADE = 30000;
 
 export const useContadoresGestao = (ativo) => {
-  const usuario = useAuth().currentUser?.id ?? null;
+  const { currentUser } = useAuth();
+  const condominio = currentUser?.condominio_id ?? null;
+  const usuario = currentUser?.id ? `${currentUser.id}:${condominio}` : null;
   const [contadores, setContadores] = useState(cache.usuario === usuario ? cache.valor : ZERADO);
 
   useEffect(() => {
-    if (!ativo || !usuario) return undefined;
+    if (!ativo || !usuario || !condominio) return undefined;
     if (cache.usuario !== usuario) {
       cache = { usuario, valor: ZERADO, em: 0 };
       setContadores(ZERADO);
     }
     let vivo = true;
     const carregar = async () => {
-      const { data, error } = await supabase.rpc('contadores_gestao');
+      const { data, error } = await supabase.rpc('contadores_do_condominio', { p_condominio: condominio });
       if (error) console.error('Erro ao carregar contadores:', error);
       if (data && cache.usuario === usuario) cache = { usuario, valor: data, em: Date.now() };
       if (vivo && data) setContadores(data);
@@ -42,7 +44,7 @@ export const useContadoresGestao = (ativo) => {
       clearInterval(intervalo);
       window.removeEventListener(EVENTO_CONTADORES, carregar);
     };
-  }, [ativo, usuario]);
+  }, [ativo, usuario, condominio]);
 
   return contadores;
 };
