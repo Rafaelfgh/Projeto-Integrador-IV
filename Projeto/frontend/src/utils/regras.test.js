@@ -1,5 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
-import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem } from './gestor';
+import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem, condominioDaNotificacao } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -175,5 +175,18 @@ describe('Central do gestor: para onde cada número leva', () => {
   });
   it('chave desconhecida vai para o painel', () => {
     expect(rotaDaContagem('outra')).toBe('/painel');
+  });
+});
+
+describe('gestor abre notificação de outro condomínio', () => {
+  const gestor = { profissional: true, condominio_id: 4, condominios: [{ id: 4 }, { id: 12 }] };
+  it('troca para o condomínio da notificação quando é outro dele', () => {
+    expect(condominioDaNotificacao(gestor, { condominio_id: 12 })).toBe(12);
+  });
+  it('não troca se já está aberto, se não é dele ou se não é gestor', () => {
+    expect(condominioDaNotificacao(gestor, { condominio_id: 4 })).toBeNull();
+    expect(condominioDaNotificacao(gestor, { condominio_id: 99 })).toBeNull();
+    expect(condominioDaNotificacao({ ...gestor, profissional: false }, { condominio_id: 12 })).toBeNull();
+    expect(condominioDaNotificacao(gestor, { condominio_id: null })).toBeNull();
   });
 });

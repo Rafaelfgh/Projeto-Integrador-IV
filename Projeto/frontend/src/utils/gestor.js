@@ -31,3 +31,10 @@ const ROTAS_CONTAGEM = {
   urgentes: '/painel',
 };
 export const rotaDaContagem = (chave) => ROTAS_CONTAGEM[chave] || '/painel';
+
+// Notificação de outro condomínio do gestor: para qual condomínio trocar antes de abrir (null = não troca)
+export const condominioDaNotificacao = (usuario, notificacao) => {
+  const id = Number(notificacao?.condominio_id);
+  if (!usuario?.profissional || !id || id === usuario.condominio_id) return null;
+  return (usuario.condominios || []).some(c => c.id === id) ? id : null;
+};
