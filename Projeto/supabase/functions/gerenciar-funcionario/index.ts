@@ -1,5 +1,6 @@
 // Cria e remove contas de funcionário com a API admin do Supabase e grava a foto.
-// Cadastrar e remover: só o Master. Trocar foto: Master ou síndico do condomínio.
+// (30/11) Cadastrar, remover e trocar foto: Master ou síndico do condomínio (morador ou gestor de
+// condomínios). O gestor tem vários condomínios: o corpo pode trazer condominio_id.
 // (29/10) Sem senha provisória: o Master informa o e-mail Google do funcionário; a conta nasce
 // com o e-mail confirmado e, quando ele entra com esse Google, o Supabase liga as duas.
 // A chave secreta fica no servidor; o funcionário não consegue alterar a própria foto.
@@ -56,34 +57,36 @@ Deno.serve(async (req) => {
   if (userError || !userData?.user) return json({ error: 'Sessão inválida. Faça login novamente.' }, 401);
   const chamador = userData.user;
 
-  // Master de condomínio aprovado, ou síndico ativo de condomínio aprovado
-  let condominioId: number | null = null;
-  let ehMaster = false;
-  const { data: comoMaster } = await admin
-    .from('Condominios').select('id').eq('master_id', chamador.id).eq('status', 'ATIVO').maybeSingle();
-  if (comoMaster) {
-    condominioId = comoMaster.id;
-    ehMaster = true;
-  } else {
-    const { data: gestao } = await admin
-      .from('Gestao_Sindicos').select('condominio_id')
-      .eq('morador_id', chamador.id).eq('ativo', true).limit(1).maybeSingle();
-    if (gestao) {
-      const [{ data: morador }, { data: condo }] = await Promise.all([
-        admin.from('Moradores').select('id').eq('id', chamador.id).eq('status', 'ATIVO').maybeSingle(),
-        admin.from('Condominios').select('id').eq('id', gestao.condominio_id).eq('status', 'ATIVO').maybeSingle(),
-      ]);
-      if (morador && condo) condominioId = gestao.condominio_id;
-    }
-  }
-  if (!condominioId) return json({ error: 'Apenas o master ou o síndico do condomínio podem gerenciar funcionários.' }, 403);
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return json({ error: 'Corpo da requisição inválido.' }, 400);
   }
+
+  // Master de condomínio aprovado, ou síndico ativo (morador ativo ou gestor) de condomínio aprovado
+  let condominioId: number | null = null;
+  const { data: comoMaster } = await admin
+    .from('Condominios').select('id').eq('master_id', chamador.id).eq('status', 'ATIVO').maybeSingle();
+  if (comoMaster) {
+    condominioId = comoMaster.id;
+  } else {
+    const pedido = Number(body.condominio_id) || null;
+    const { data: gestoes } = await admin
+      .from('Gestao_Sindicos').select('condominio_id, tipo')
+      .eq('sindico_id', chamador.id).eq('ativo', true);
+    const gestao = (gestoes ?? []).find((g) => !pedido || g.condominio_id === pedido);
+    if (gestao) {
+      const [{ data: morador }, { data: condo }] = await Promise.all([
+        gestao.tipo === 'profissional'
+          ? Promise.resolve({ data: true })
+          : admin.from('Moradores').select('id').eq('id', chamador.id).eq('status', 'ATIVO').maybeSingle(),
+        admin.from('Condominios').select('id').eq('id', gestao.condominio_id).eq('status', 'ATIVO').maybeSingle(),
+      ]);
+      if (morador && condo) condominioId = gestao.condominio_id;
+    }
+  }
+  if (!condominioId) return json({ error: 'Apenas o master ou o síndico do condomínio podem gerenciar funcionários.' }, 403);
 
   // Grava/troca a foto em funcionarios/<condominio>/<funcionario>.jpg
   const salvarFoto = async (funcionarioId: string, bytes: Uint8Array) => {
@@ -96,7 +99,6 @@ Deno.serve(async (req) => {
   };
 
   if (body.acao === 'criar') {
-    if (!ehMaster) return json({ error: 'Apenas o master cadastra funcionários.' }, 403);
     const nome = String(body.nome ?? '').trim();
     const email = String(body.email ?? '').trim().toLowerCase();
     const especialidades = Array.isArray(body.especialidades)
@@ -165,7 +167,6 @@ Deno.serve(async (req) => {
   }
 
   if (body.acao === 'remover') {
-    if (!ehMaster) return json({ error: 'Apenas o master pode remover funcionários.' }, 403);
     const id = String(body.funcionario_id ?? '');
     const { data: funcionario } = await admin
       .from('Funcionarios').select('id, foto').eq('id', id).eq('condominio_id', condominioId).maybeSingle();
