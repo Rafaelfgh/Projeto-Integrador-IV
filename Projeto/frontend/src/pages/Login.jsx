@@ -304,6 +304,10 @@ const Login = () => {
               Sou administrador e quero solicitar o cadastro do meu condomínio
               <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
             </Link>
+            <Link to="/cadastro-gestor" className="login-link-admin">
+              Sou gestor de condomínios (síndico profissional)
+              <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>

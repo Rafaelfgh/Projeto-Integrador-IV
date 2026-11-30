@@ -21,6 +21,10 @@ const perfilParaUsuario = (perfil) => ({
   porteiro: !!perfil.porteiro, // funcionário da portaria: registra encomendas
   foto: perfil.foto || null, // funcionário: caminho da foto na pasta privada "funcionarios"
   motivoRecusa: perfil.motivo_recusa || '',
+  // Gestor de condomínios (síndico profissional): vários condomínios, sem funções de morador
+  profissional: !!perfil.profissional,
+  usuario: perfil.usuario || '',
+  condominios: perfil.condominios || [],
 });
 
 // Busca papel, condomínio e status do usuário logado direto no banco

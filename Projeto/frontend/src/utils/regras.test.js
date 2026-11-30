@@ -1,4 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
+import { normalizarUsuario, usuarioValido } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -132,5 +133,20 @@ describe('ocorrência urgente', () => {
   });
   it('lista vazia continua vazia', () => {
     expect(urgentesPrimeiro([])).toEqual([]);
+  });
+});
+
+describe('@ do gestor de condomínios', () => {
+  it('normaliza: minúsculas, sem @, espaços e acentos', () => {
+    expect(normalizarUsuario(' @Carlos.Síndico ')).toBe('carlos.sindico');
+  });
+  it('tira caracteres fora de [a-z0-9._] e corta em 30', () => {
+    expect(normalizarUsuario('a-b c!d')).toBe('abcd');
+    expect(normalizarUsuario('x'.repeat(40))).toHaveLength(30);
+  });
+  it('valida o @ como o banco', () => {
+    expect(usuarioValido('ab')).toBe(false);
+    expect(usuarioValido('carlos_s.2')).toBe(true);
+    expect(usuarioValido('carlos-s')).toBe(false);
   });
 });

@@ -12,6 +12,7 @@ const PainelFuncionario = lazy(() => import('./pages/PainelFuncionario'));
 const PainelMaster = lazy(() => import('./pages/PainelMaster'));
 const NovoCondominio = lazy(() => import('./pages/NovoCondominio'));
 const CadastroMorador = lazy(() => import('./pages/CadastroMorador'));
+const CadastroGestor = lazy(() => import('./pages/CadastroGestor'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -42,6 +43,7 @@ function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/cadastro" element={<CadastroMorador />} />
+          <Route path="/cadastro-gestor" element={<CadastroGestor />} />
           <Route path="/novo-condominio" element={<NovoCondominio />} />
           
           {/* Rotas de Morador (SINDICO e MASTER herdam) */}
