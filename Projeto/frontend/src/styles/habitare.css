@@ -983,3 +983,20 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 .gestor-espera-dica { font-size: 0.8rem !important; }
 .gestor-espera-acoes { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.25rem; }
 .gestor-espera-acoes button { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 600; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.5rem 1rem; cursor: pointer; }
+
+/* ── Central do gestor: um cartão por condomínio, todos do mesmo tamanho ── */
+.central-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: 1fr; gap: 1rem; padding: 1.25rem; }
+.central-cartao { display: flex; flex-direction: column; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
+.central-cartao.atual { border-color: var(--role-primary-color, #121417); box-shadow: 0 0 0 1px var(--role-primary-color, #121417); }
+.central-cartao-topo { display: flex; align-items: center; gap: 0.5rem; color: #334155; height: 2.75rem; margin-bottom: 0.5rem; }
+.central-cartao-topo h3 { flex: 1; margin: 0; font-size: 1rem; color: #0f172a; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.central-aberto { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; background: #f1f5f9; border-radius: 999px; padding: 0.15rem 0.5rem; }
+.central-contagens { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; flex: 1; }
+.central-contagens button { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.55rem; border: none; border-radius: 8px; background: transparent; color: #475569; font: inherit; font-size: 0.88rem; cursor: pointer; text-align: left; }
+.central-contagens button:hover { background: #f8fafc; }
+.central-rotulo { flex: 1; }
+.central-contagens strong { min-width: 2rem; text-align: right; color: #94a3b8; font-size: 0.95rem; }
+.central-contagens button.tem strong { color: #dc2626; }
+.central-abrir { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.55rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; color: #0f172a; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.central-abrir:hover { background: #f1f5f9; }
+.central-vazio { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 3rem 1rem; color: #64748b; text-align: center; }

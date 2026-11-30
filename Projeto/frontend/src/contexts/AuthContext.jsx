@@ -121,11 +121,11 @@ export const AuthProvider = ({ children }) => {
     }
   }, [limparSessaoLocal]);
 
-  // Gestor de condomínios: grava o escolhido no aparelho e recarrega na Central
-  // (recarregar garante que nenhuma tela fique com dados do condomínio anterior)
-  const trocarCondominio = useCallback((id) => {
+  // Gestor de condomínios: grava o escolhido no aparelho e recarrega (na Central, ou na tela pedida)
+  // — recarregar garante que nenhuma tela fique com dados do condomínio anterior
+  const trocarCondominio = useCallback((id, destino = '/central') => {
     try { localStorage.setItem(CHAVE_CONDOMINIO_GESTOR, String(id)); } catch { /* sem armazenamento */ }
-    window.location.assign('/central');
+    window.location.assign(destino);
   }, []);
 
   useEffect(() => {

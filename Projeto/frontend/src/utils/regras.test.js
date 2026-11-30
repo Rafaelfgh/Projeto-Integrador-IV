@@ -1,5 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
-import { normalizarUsuario, usuarioValido, escolherCondominio } from './gestor';
+import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -162,5 +162,18 @@ describe('condomínio aberto pelo gestor', () => {
   });
   it('sem condomínios, nenhum', () => {
     expect(escolherCondominio([], 4)).toBeNull();
+  });
+});
+
+describe('Central do gestor: para onde cada número leva', () => {
+  it('cada contagem abre a sua tela', () => {
+    expect(rotaDaContagem('analise')).toBe('/ocorrencias-analise');
+    expect(rotaDaContagem('pessoais')).toBe('/ocorrencias-pessoais');
+    expect(rotaDaContagem('abertas_paradas')).toBe('/abertas-prolongadas');
+    expect(rotaDaContagem('andamento_parados')).toBe('/andamento-prolongado');
+    expect(rotaDaContagem('urgentes')).toBe('/painel');
+  });
+  it('chave desconhecida vai para o painel', () => {
+    expect(rotaDaContagem('outra')).toBe('/painel');
   });
 });

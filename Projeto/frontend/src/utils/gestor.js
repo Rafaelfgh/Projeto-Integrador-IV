@@ -21,3 +21,13 @@ export const escolherCondominio = (lista, salvo) => {
   const alvo = Number(salvo);
   return lista.some(c => c.id === alvo) ? alvo : lista[0].id;
 };
+
+// Central do gestor: a tela que cada contagem abre (no condomínio do cartão)
+const ROTAS_CONTAGEM = {
+  analise: '/ocorrencias-analise',
+  pessoais: '/ocorrencias-pessoais',
+  abertas_paradas: '/abertas-prolongadas',
+  andamento_parados: '/andamento-prolongado',
+  urgentes: '/painel',
+};
+export const rotaDaContagem = (chave) => ROTAS_CONTAGEM[chave] || '/painel';

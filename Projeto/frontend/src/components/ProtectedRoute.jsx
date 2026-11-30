@@ -40,7 +40,8 @@ const mensagemBloqueio = (usuario) => {
 };
 
 // exigeMorador: telas de quem mora no prédio (nova ocorrência, reservas…) — o gestor de condomínios não entra
-const ProtectedRoute = ({ allowedRoles, exigeMorador = false }) => {
+// exigeGestor: telas só do gestor de condomínios (a Central)
+const ProtectedRoute = ({ allowedRoles, exigeMorador = false, exigeGestor = false }) => {
   const { currentUser, logout, sessaoPronta } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -93,6 +94,8 @@ const ProtectedRoute = ({ allowedRoles, exigeMorador = false }) => {
     if (exigeMorador || (allowedRoles && !allowedRoles.includes('SINDICO'))) return <Navigate to="/central" replace />;
     return <Outlet />;
   }
+
+  if (exigeGestor) return <Navigate to={INICIO_POR_PAPEL[currentUser.role] || '/avisos'} replace />;
 
   // Master vê as telas do condomínio (inclusive "ver como"), mas não as da equipe Dev
   if (currentUser.role === 'MASTER' && !allowedRoles?.includes('DEV')) {

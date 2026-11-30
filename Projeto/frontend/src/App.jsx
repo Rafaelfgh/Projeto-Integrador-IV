@@ -13,6 +13,7 @@ const PainelMaster = lazy(() => import('./pages/PainelMaster'));
 const NovoCondominio = lazy(() => import('./pages/NovoCondominio'));
 const CadastroMorador = lazy(() => import('./pages/CadastroMorador'));
 const CadastroGestor = lazy(() => import('./pages/CadastroGestor'));
+const CentralGestor = lazy(() => import('./pages/CentralGestor'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -88,6 +89,11 @@ function App() {
             <Route path="/abertas-prolongadas" element={<OcorrenciasGestao key="abertas" modo="abertas" />} />
             <Route path="/andamento-prolongado" element={<OcorrenciasGestao key="prolongadas" modo="prolongadas" />} />
             <Route path="/funcionarios" element={<GestaoFuncionarios />} />
+          </Route>
+
+          {/* Central do gestor de condomínios (síndico profissional): só ele */}
+          <Route element={<ProtectedRoute allowedRoles={['SINDICO']} exigeGestor />}>
+            <Route path="/central" element={<CentralGestor />} />
           </Route>
 
           {/* Reclamações: só o síndico vê e responde */}
