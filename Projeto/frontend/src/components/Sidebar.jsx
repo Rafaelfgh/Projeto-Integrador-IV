@@ -89,6 +89,14 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   };
   const pendentesMenu = PENDENTES_NO_MENU[visualContext] || 0;
 
+  // Administração = Síndico · Blocos · Dependências · Funcionários (fica marcado em qualquer subtela)
+  const ROTAS_ADMINISTRACAO = ['/administracao', '/blocos', '/dependencias', '/funcionarios'];
+  const administracao = (
+    <a href="#" className={`nav-item ${ROTAS_ADMINISTRACAO.includes(currentPath) ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/administracao'); }}>
+      <Settings className="nav-icon" /><span>Administração</span>
+    </a>
+  );
+
   const ativoInferior = (alvo) => {
     const [caminho, busca] = alvo.split('?');
     if (caminho !== currentPath) return false;
@@ -188,8 +196,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {navItem('/abertas-prolongadas', AlarmClock, 'Abertas +2 dias', null, contadores.abertas_paradas)}
                 {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
                 {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
-                {navItem('/funcionarios', ShieldCheck, 'Gestão de Funcionários')}
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {administracao}
               </nav>
             </div>
           )}
@@ -223,10 +231,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                     </span>
                   )}
                 </a>
-                {navItem('/funcionarios', ShieldCheck, 'Gestão de Funcionários')}
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
-                {navItem('/blocos', Layers, 'Blocos do Condomínio')}
-                {navItem('/dependencias', CalendarDays, 'Dependências')}
+                {administracao}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
                 {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}

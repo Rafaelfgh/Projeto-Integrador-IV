@@ -3,7 +3,7 @@ import { FaixaStatus, Pictograma } from '../components/Placa';
 import { classeStatus } from '../utils/statusOcorrencia';
 import ErroCarregamento from '../components/ErroCarregamento';
 import {
-  Menu, Search, UserCheck, Shield, User, Building, MoreVertical, Check, X, Users, UserPlus, FileText, Ban, Edit2, Key, LayoutDashboard, Clock, Settings, AlertTriangle, Eye, TrendingUp, TrendingDown, DollarSign, AlertCircle, Loader2, Trash2, ShieldOff, Wrench
+  Menu, Search, UserCheck, Shield, User, Building, MoreVertical, Check, X, Users, UserPlus, FileText, Ban, Edit2, Key, LayoutDashboard, Clock, Settings, AlertTriangle, Eye, TrendingUp, TrendingDown, DollarSign, AlertCircle, Loader2, Trash2, Wrench
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
@@ -49,8 +49,6 @@ const PainelMaster = () => {
   const [tentativa, setTentativa] = useState(0);
 
   // Modals state (For Users)
-  const [papelEdit, setPapelEdit] = useState(null); // { user, acao: 'promover' | 'revogar' }
-  const [salvandoPapel, setSalvandoPapel] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
@@ -186,41 +184,6 @@ const PainelMaster = () => {
       atualizarContadores();
     } catch (e) {
       avisar('Não foi possível atualizar o status', e.message);
-    }
-  };
-
-  // Nomear ou revogar síndico: sempre confirma na janela antes de salvar
-  const handleRoleChange = (userId, newRole) => {
-    const alvo = users.find(u => u.id === userId);
-    if (!alvo) return;
-
-    if (newRole === 'SINDICO') {
-      const atual = users.find(u => u.role === 'SINDICO');
-      if (atual && atual.id !== userId) {
-        avisar('Já existe um síndico', `${atual.nome} é o síndico atual. Volte ${atual.nome} para morador antes de nomear outra pessoa.`);
-        return;
-      }
-      setPapelEdit({ user: alvo, acao: 'promover' });
-    } else if (newRole === 'MORADOR' && alvo.role === 'SINDICO') {
-      setPapelEdit({ user: alvo, acao: 'revogar' });
-    }
-  };
-
-  const confirmarPapel = async () => {
-    if (!papelEdit || salvandoPapel) return;
-    const { user, acao } = papelEdit;
-    setSalvandoPapel(true);
-    try {
-      const { error } = acao === 'promover'
-        ? await supabase.from('Gestao_Sindicos').insert({ morador_id: user.id, condominio_id: user.condominio_id, ativo: true })
-        : await supabase.from('Gestao_Sindicos').update({ ativo: false }).eq('morador_id', user.id);
-      if (error) throw error;
-      setUsers(users.map(u => (u.id === user.id ? { ...u, role: acao === 'promover' ? 'SINDICO' : 'MORADOR' } : u)));
-      setPapelEdit(null);
-    } catch (err) {
-      avisar(acao === 'promover' ? 'Não foi possível nomear o síndico' : 'Não foi possível revogar o síndico', err.message);
-    } finally {
-      setSalvandoPapel(false);
     }
   };
 
@@ -368,7 +331,6 @@ const PainelMaster = () => {
 
           {activeTab === 'usuarios' && (() => {
             const list = users.filter(u => u.role !== 'FUNCIONARIO');
-            const hasActiveSindico = list.some(u => u.role === 'SINDICO');
             const sindico = list.find(u => u.role === 'SINDICO');
             const moradoresDaAba = list.filter(u => u.role !== 'SINDICO' && u.status === STATUS_DA_ABA[moradoresSubTab] && passaFiltro(u));
             const lActive = list.filter(u => u.status === 'ATIVO').length;
@@ -380,7 +342,6 @@ const PainelMaster = () => {
               const bloqueado = u.status === 'BLOQUEADO';
               const [classeFaixa, nomeStatus] = FAIXA_MORADOR[u.status] || ['placa-faixa-neutra', u.status];
               const unidade = u.apartamento ? `${u.bloco ? `${rotuloBloco(u.bloco)} · ` : ''}Apto ${u.apartamento}` : 'Sem unidade';
-              const podePromover = !hasActiveSindico && u.status === 'ATIVO';
               return (
                 <article key={u.id} className={`placa placa-entra gm-placa${bloqueado ? ' gm-placa-bloqueada' : ''}`}>
                   <div className="placa-cabeca">
@@ -406,10 +367,7 @@ const PainelMaster = () => {
                       <button type="button" className="gm-btn gm-btn-sec gm-btn-perigo" onClick={() => handleBlock(u)} title="Recusar o pedido (vai para Bloqueados)"><X size={15} /> Recusar</button>
                     </>)}
                     {ehSindico && (
-                      <button type="button" className="gm-btn gm-btn-sec" onClick={() => handleRoleChange(u.id, 'MORADOR')}><ShieldOff size={15} /> Revogar síndico</button>
-                    )}
-                    {!ehSindico && podePromover && (
-                      <button type="button" className="gm-btn gm-btn-sec" onClick={() => handleRoleChange(u.id, 'SINDICO')}><Shield size={15} /> Tornar síndico</button>
+                      <button type="button" className="gm-btn gm-btn-sec" onClick={() => navigate('/administracao')} title="Nomear e revogar o síndico fica em Administração → Síndico"><Shield size={15} /> Ver em Administração</button>
                     )}
                     {!ehSindico && u.status !== 'PENDENTE' && u.id !== currentUser?.id && (
                       <button type="button" className={`gm-btn gm-btn-sec${bloqueado ? '' : ' gm-btn-perigo'}`} onClick={() => handleBlock(u)}>
@@ -417,7 +375,7 @@ const PainelMaster = () => {
                       </button>
                     )}
                   </div>
-                  {ehSindico && <p className="gm-nota">Para bloquear, revogue o síndico primeiro.</p>}
+                  {ehSindico && <p className="gm-nota">Para bloquear, revogue o síndico primeiro (Administração → Síndico).</p>}
 
                   <div className={`placa-faixa ${classeFaixa}`}>
                     <span className="placa-faixa-status">{nomeStatus}</span>
@@ -508,45 +466,6 @@ const PainelMaster = () => {
 
         </div>
       </main>
-
-      {papelEdit && (() => {
-        const promover = papelEdit.acao === 'promover';
-        const alvo = papelEdit.user;
-        const cor = roleColor[alvo.role] || roleColor.MORADOR;
-        return (
-          <Janela
-            icone={promover ? Shield : ShieldOff}
-            tom={promover ? 'padrao' : 'perigo'}
-            titulo={promover ? 'Nomear síndico' : 'Revogar síndico'}
-            subtitulo={promover
-              ? 'O morador passa a ter acesso à gestão do condomínio.'
-              : 'Ele volta a ser morador e perde o acesso à gestão.'}
-            largura="pequena"
-            bloqueada={salvandoPapel}
-            onFechar={() => setPapelEdit(null)}
-            rodape={<>
-              <button type="button" className="janela-btn janela-btn-sec btn-cancelar" onClick={() => setPapelEdit(null)} disabled={salvandoPapel}>Cancelar</button>
-              <button type="button" className={`janela-btn ${promover ? 'janela-btn-pri' : 'janela-btn-perigo'}`} onClick={confirmarPapel} disabled={salvandoPapel}>
-                {salvandoPapel ? <><Loader2 size={16} className="janela-girando" /> Salvando...</>
-                  : promover ? <><Shield size={16} /> Nomear síndico</> : <><ShieldOff size={16} /> Revogar síndico</>}
-              </button>
-            </>}
-          >
-            <div className="janela-pessoa">
-              <span className="janela-avatar" style={{ background: `${cor}18`, color: cor }}>{(alvo.nome || 'M').charAt(0)}</span>
-              <div>
-                <p className="janela-pessoa-nome">{alvo.nome}</p>
-                <p className="janela-pessoa-sub">Bloco {alvo.bloco || '—'} · Apto {alvo.apartamento || '—'}{alvo.cpf ? ` · CPF ${alvo.cpf}` : ''}</p>
-              </div>
-            </div>
-            <p className="janela-texto">
-              {promover
-                ? <>O síndico acompanha ocorrências e reclamações, encaminha tarefas aos funcionários e publica avisos. <strong>Só pode haver um síndico por vez.</strong></>
-                : <>O que ele registrou como síndico (encaminhamentos, pronunciamentos, respostas) continua no histórico. <strong>Os recados que ele enviou aos funcionários ficam encerrados:</strong> continuam visíveis, mas ninguém pode mais responder.</>}
-            </p>
-          </Janela>
-        );
-      })()}
 
       {showDetailsModal && selectedUser && (() => {
         const userRole = selectedUser.role || 'MORADOR';

@@ -9,6 +9,7 @@ import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
 import Janela from '../components/Janela';
 import AvatarUsuario from '../components/AvatarUsuario';
+import AbasAdministracao from '../components/AbasAdministracao';
 import { useAuth } from '../contexts/AuthContext';
 import { useCategorias } from '../hooks/useCategorias';
 import { useUrlFoto } from '../hooks/useUrlFoto';
@@ -20,7 +21,7 @@ import './Dashboard.css';
 import './GestaoFuncionarios.css';
 
 // Gestão de funcionários (síndico e master): cadastrar com foto 3x4, especialidades,
-// ficha com foto e remover (só o master). A foto é gravada pela Edge Function:
+// ficha com foto e remover (Master e síndico). A foto é gravada pela Edge Function:
 // o funcionário não consegue trocá-la.
 
 const COR_FUNCIONARIO = '#121417'; // preto de placa (identidade única, sem cor por perfil)
@@ -96,7 +97,8 @@ const GestaoFuncionarios = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { categorias, rotulo } = useCategorias();
-  const ehMaster = currentUser?.role === 'MASTER';
+  // Master e síndico (morador ou gestor de condomínios) cadastram e removem funcionários
+  const podeAdministrar = currentUser?.role === 'MASTER' || currentUser?.role === 'SINDICO';
   const condominioId = currentUser?.condominio_id;
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -299,6 +301,7 @@ const GestaoFuncionarios = () => {
         <ContextBanner />
 
         <div className="dashboard-content-scroll">
+          <AbasAdministracao ativa="funcionarios" />
           <div className="gf-container">
             <div className="gf-barra">
               <div className="gf-busca">
@@ -310,7 +313,7 @@ const GestaoFuncionarios = () => {
                   onChange={(e) => setBusca(e.target.value)}
                 />
               </div>
-              {ehMaster && (
+              {podeAdministrar && (
                 <button className="gf-btn-pri" onClick={abrirCadastro}>
                   <UserPlus size={16} /> Cadastrar funcionário
                 </button>
@@ -351,7 +354,7 @@ const GestaoFuncionarios = () => {
                         title={f.porteiro ? 'Tirar da portaria' : 'Tornar porteiro: registra encomendas'}>
                         <Package size={14} /> {f.porteiro ? 'Tirar da portaria' : 'Tornar porteiro'}
                       </button>
-                      {ehMaster && (
+                      {podeAdministrar && (
                         <button type="button" className="gf-acao gf-acao-perigo" onClick={() => setRemover(f)}><Trash2 size={14} /> Remover</button>
                       )}
                     </div>

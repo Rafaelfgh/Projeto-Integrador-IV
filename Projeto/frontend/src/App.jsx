@@ -14,6 +14,7 @@ const NovoCondominio = lazy(() => import('./pages/NovoCondominio'));
 const CadastroMorador = lazy(() => import('./pages/CadastroMorador'));
 const CadastroGestor = lazy(() => import('./pages/CadastroGestor'));
 const CentralGestor = lazy(() => import('./pages/CentralGestor'));
+const Administracao = lazy(() => import('./pages/Administracao'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -89,6 +90,10 @@ function App() {
             <Route path="/abertas-prolongadas" element={<OcorrenciasGestao key="abertas" modo="abertas" />} />
             <Route path="/andamento-prolongado" element={<OcorrenciasGestao key="prolongadas" modo="prolongadas" />} />
             <Route path="/funcionarios" element={<GestaoFuncionarios />} />
+            {/* Administração (Síndico · Blocos · Dependências · Funcionários): Master e síndico */}
+            <Route path="/administracao" element={<Administracao />} />
+            <Route path="/blocos" element={<BlocosCondominio />} />
+            <Route path="/dependencias" element={<DependenciasCondominio />} />
           </Route>
 
           {/* Central do gestor de condomínios (síndico profissional): só ele */}
@@ -109,8 +114,6 @@ function App() {
           {/* Painel de Governança Global (Master) */}
           <Route element={<ProtectedRoute allowedRoles={['MASTER']} />}>
             <Route path="/painel-master" element={<PainelMaster />} />
-            <Route path="/blocos" element={<BlocosCondominio />} />
-            <Route path="/dependencias" element={<DependenciasCondominio />} />
           </Route>
           
           {/* Equipe Habitare: aprovação de condomínios */}
