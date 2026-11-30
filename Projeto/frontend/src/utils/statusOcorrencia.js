@@ -16,3 +16,6 @@ const CLASSE = {
 };
 
 export const classeStatus = (status) => CLASSE[status] || '';
+
+// Urgentes primeiro; dentro de cada grupo a ordem original continua (sort estável)
+export const urgentesPrimeiro = (lista) => [...lista].sort((a, b) => Number(!!b.urgente) - Number(!!a.urgente));

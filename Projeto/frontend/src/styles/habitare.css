@@ -948,3 +948,20 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 }
 @keyframes tela-carregando-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tela-carregando::after { animation: none; } }
+
+/* (30/11) Ocorrência urgente: pílula vermelha (selo de status) e botão para síndico/funcionário */
+.etiqueta-urgente {
+  display: inline-flex; align-items: center; gap: 0.3rem; flex-shrink: 0; padding: 0.2rem 0.55rem;
+  border-radius: 99px; border: 1px solid #fecaca; background: #fee2e2; color: #b91c1c;
+  font: 700 0.72rem var(--hab-fonte-titulo); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.botao-urgente-area { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; }
+.botao-urgente-area small { font-size: 0.78rem; color: var(--hab-texto-3); }
+.botao-urgente-area .botao-urgente-erro { color: #b91c1c; }
+.botao-urgente {
+  display: inline-flex; align-items: center; gap: 0.45rem; align-self: flex-start; min-height: 40px; padding: 0.5rem 0.95rem;
+  border-radius: var(--hab-raio-p); border: 1px solid var(--hab-linha); background: var(--hab-placa);
+  color: #b91c1c; font: 600 0.85rem var(--hab-fonte-titulo); cursor: pointer;
+}
+.botao-urgente.ativo { color: var(--hab-tinta); }
+.botao-urgente:disabled { opacity: 0.55; cursor: not-allowed; }

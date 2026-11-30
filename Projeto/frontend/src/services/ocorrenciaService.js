@@ -6,7 +6,8 @@ export const OCORRENCIA_CAMPOS =
   'id, titulo, descricao, categoria, status, privacidade, created_at, updated_at, anexos, ' +
   'atribuido_a, morador_id, pronunciamento, pronunciamento_em, analise_em, analise_por, analise_motivo, ' +
   'andamento_descricao, andamento_em, andamento_por, andamento_por_nome, ' +
-  'conclusao_descricao, conclusao_evidencias, concluida_em, concluida_por, concluida_por_nome';
+  'conclusao_descricao, conclusao_evidencias, concluida_em, concluida_por, concluida_por_nome, ' +
+  'urgente, urgente_em, urgente_por_nome';
 
 // Mínimo de caracteres exigido pelo banco para descrever andamento/conclusão
 export const MIN_DESCRICAO = 5;

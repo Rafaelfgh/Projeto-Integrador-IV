@@ -9,6 +9,7 @@ import { mascaraCPF, mascaraTelefone, mascaraEmail, mascaraBloco, emailValido, c
 import { separarLocal, placaDaOcorrencia } from './placa';
 import { resumoDias, horaCurta } from './dependencias';
 import { passaFiltroData, anosDe, FILTRO_DATA_VAZIO } from '../components/FiltroData';
+import { urgentesPrimeiro } from './statusOcorrencia';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -121,5 +122,15 @@ describe('dependências e reservas', () => {
   });
   it('mostra a hora sem os segundos', () => {
     expect(horaCurta('08:00:00')).toBe('08:00');
+  });
+});
+
+describe('ocorrência urgente', () => {
+  it('coloca as urgentes primeiro sem bagunçar a ordem dentro de cada grupo', () => {
+    const lista = [{ id: 1 }, { id: 2, urgente: true }, { id: 3 }, { id: 4, urgente: true }];
+    expect(urgentesPrimeiro(lista).map(o => o.id)).toEqual([2, 4, 1, 3]);
+  });
+  it('lista vazia continua vazia', () => {
+    expect(urgentesPrimeiro([])).toEqual([]);
   });
 });

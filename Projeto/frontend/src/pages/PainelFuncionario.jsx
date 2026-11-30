@@ -1,4 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { EtiquetaUrgente, BotaoUrgente } from '../components/EtiquetaUrgente';
+import { urgentesPrimeiro } from '../utils/statusOcorrencia';
 import BotaoCamera from '../components/CameraFoto';
 import { PlacaLocal, FaixaStatus, Pictograma } from '../components/Placa';
 import { separarLocal } from '../utils/placa';
@@ -98,6 +100,7 @@ const OcorrenciaCard = ({ ocorrencia, onAbrir, categoriaNome }) => {
         ocorrencia={ocorrencia}
         unidade={{ bloco: ocorrencia.morador_bloco, apartamento: ocorrencia.morador_apto }}
         categoriaNome={categoriaNome}
+        extra={ocorrencia.urgente && <EtiquetaUrgente />}
       />
       <div className="placa-corpo">
         <h3 className="placa-titulo" title={ocorrencia.titulo}>{ocorrencia.titulo}</h3>
@@ -420,6 +423,8 @@ const OcorrenciaDrawer = ({ ocorrencia, onFechar, onAtualizada, currentUser, nom
               <AlertCircle size={14} /> {erro}
             </p>
           )}
+
+          <BotaoUrgente ocorrencia={ocorrencia} onMudou={onAtualizada} />
         </div>
       </div>
     </>
@@ -538,7 +543,7 @@ const PainelFuncionario = () => {
   };
 
   // Em aberto = tudo que não foi concluído. Concluídas = as que eu concluí ou que eram minhas.
-  const tarefas    = useMemo(() => ocorrencias.filter(o => o.status !== 'Resolvida'), [ocorrencias]);
+  const tarefas    = useMemo(() => urgentesPrimeiro(ocorrencias.filter(o => o.status !== 'Resolvida')), [ocorrencias]);
   const concluidas = useMemo(
     () => ocorrencias
       .filter(o => o.status === 'Resolvida' && (o.concluida_por === currentUser?.id || o.atribuido_a === currentUser?.id))

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EtiquetaUrgente } from '../components/EtiquetaUrgente';
 import { PlacaLocal, Pictograma, FaixaStatus } from '../components/Placa';
 import { separarLocal } from '../utils/placa';
 import FiltroData, { FILTRO_DATA_VAZIO, passaFiltroData, anosDe } from '../components/FiltroData';
@@ -423,6 +424,7 @@ const MinhasSolicitacoes = () => {
                           ocorrencia={req.ocorrencia}
                           unidade={{ bloco: currentUser?.bloco, apartamento: currentUser?.apartamento }}
                           categoriaNome={porSlug[req.category]?.nome}
+                          extra={req.ocorrencia?.urgente && <EtiquetaUrgente />}
                         />
                       )}
                       <div className="placa-corpo">
