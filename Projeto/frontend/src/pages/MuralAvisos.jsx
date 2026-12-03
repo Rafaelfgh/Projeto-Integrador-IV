@@ -10,7 +10,7 @@ import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
 import { useAuth } from '../contexts/AuthContext';
 import { ordenarAvisos } from '../utils/avisos';
-import { validarEnquete, percentuais, MAX_OPCOES, MIN_OPCOES } from '../utils/enquetes';
+import { validarEnquete, percentuais, saidaDoMural, MAX_OPCOES, MIN_OPCOES } from '../utils/enquetes';
 import { supabase } from '../backend/supabaseClient';
 import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import { garantirSemPalavrao } from '../utils/palavroes';
@@ -296,7 +296,7 @@ const CartaoEnquete = ({ aviso }) => {
     const { data, error } = await supabase.rpc('resultado_enquete', { p_aviso: aviso.id });
     if (error) { setErro('Não foi possível carregar a enquete.'); return; }
     setDados(data);
-  }, [aviso.id]);
+  }, [aviso.id, aviso.votacao_ate]); // recarrega quando a gestão encerra a votação
 
   useEffect(() => { carregar(); }, [carregar]);
 
@@ -320,7 +320,7 @@ const CartaoEnquete = ({ aviso }) => {
         {dados.mostra_resultado && <> · {dados.total} {Number(dados.total) === 1 ? 'apartamento votou' : 'apartamentos votaram'}</>}
       </p>
 
-      {dados.pode_votar ? (
+      {dados.pode_votar && (
         <>
           <div className="enq-escolhas" role="radiogroup" aria-label={aviso.titulo}>
             {dados.opcoes.map(o => (
@@ -335,7 +335,9 @@ const CartaoEnquete = ({ aviso }) => {
           </button>
           <p className="enq-ajuda">Um voto por apartamento: vale o primeiro morador que votar.</p>
         </>
-      ) : dados.mostra_resultado ? (
+      )}
+      {/* A gestão vê a contagem a qualquer momento (o síndico que mora no prédio também vota) */}
+      {dados.mostra_resultado && (
         <ul className="enq-resultado">
           {dados.opcoes.map((o, i) => {
             const nossa = o.id === dados.voto_do_apartamento;
@@ -350,7 +352,8 @@ const CartaoEnquete = ({ aviso }) => {
             );
           })}
         </ul>
-      ) : (
+      )}
+      {!dados.pode_votar && !dados.mostra_resultado && (
         <p className="enq-ajuda">A votação está aberta para os moradores. O resultado aparece quando ela terminar.</p>
       )}
       {erro && <p className="enq-erro" role="alert">{erro}</p>}
@@ -421,8 +424,13 @@ const MuralAvisos = () => {
   const expirados = avisos.filter(a => new Date(a.expira_em).getTime() <= agora);
   const lista     = aba === 'ativos' ? ativos : expirados;
 
+  // Enquete: encerrar fecha a votação e deixa o resultado mais 7 dias no mural; aviso/evento: sai do mural agora
   const encerrar = async (aviso) => {
-    const { error } = await supabase.from('avisos').update({ expira_em: new Date().toISOString() }).eq('id', aviso.id);
+    const agora = new Date();
+    const mudanca = aviso.tipo === 'enquete'
+      ? { votacao_ate: agora.toISOString(), expira_em: saidaDoMural(agora).toISOString() }
+      : { expira_em: agora.toISOString() };
+    const { error } = await supabase.from('avisos').update(mudanca).eq('id', aviso.id);
     if (error) { alert('Não foi possível encerrar: ' + error.message); return; }
     carregar();
   };
@@ -561,8 +569,11 @@ const MuralAvisos = () => {
                                 {aviso.fixado_em ? <><PinOff size={14} /> Desafixar</> : <><Pin size={14} /> Fixar no topo</>}
                               </button>
                             )}
-                            {aba === 'ativos' && (
+                            {aba === 'ativos' && !enquete && (
                               <button className="av-link" onClick={() => encerrar(aviso)}><TimerOff size={14} /> Encerrar agora</button>
+                            )}
+                            {aba === 'ativos' && enquete && new Date(aviso.votacao_ate).getTime() > agora && (
+                              <button className="av-link" onClick={() => encerrar(aviso)}><TimerOff size={14} /> Encerrar votação</button>
                             )}
                             {confirmar === aviso.id ? (
                               <>
