@@ -2,14 +2,8 @@ import React from 'react';
 import { Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import GestorSemCondominio from '../pages/GestorSemCondominio';
+import { telaInicial } from '../utils/inicio';
 
-const INICIO_POR_PAPEL = {
-  DEV: '/painel-dev',
-  MASTER: '/painel-master',
-  SINDICO: '/painel',
-  FUNCIONARIO: '/painel-funcionario',
-  MORADOR: '/avisos',
-};
 
 // Texto da tela de espera/bloqueio conforme papel e situação
 const mensagemBloqueio = (usuario) => {
@@ -91,11 +85,11 @@ const ProtectedRoute = ({ allowedRoles, exigeMorador = false, exigeGestor = fals
   // telas de morador não existem para ele
   if (currentUser.profissional) {
     if (!currentUser.condominio_id && pathname !== '/perfil') return <GestorSemCondominio />;
-    if (exigeMorador || (allowedRoles && !allowedRoles.includes('SINDICO'))) return <Navigate to="/central" replace />;
+    if (exigeMorador || (allowedRoles && !allowedRoles.includes('SINDICO'))) return <Navigate to={telaInicial(currentUser)} replace />;
     return <Outlet />;
   }
 
-  if (exigeGestor) return <Navigate to={INICIO_POR_PAPEL[currentUser.role] || '/avisos'} replace />;
+  if (exigeGestor) return <Navigate to={telaInicial(currentUser)} replace />;
 
   // Master vê as telas do condomínio (inclusive "ver como"), mas não as da equipe Dev
   if (currentUser.role === 'MASTER' && !allowedRoles?.includes('DEV')) {
@@ -103,7 +97,7 @@ const ProtectedRoute = ({ allowedRoles, exigeMorador = false, exigeGestor = fals
   }
 
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
-    return <Navigate to={INICIO_POR_PAPEL[currentUser.role] || '/avisos'} replace />;
+    return <Navigate to={telaInicial(currentUser)} replace />;
   }
 
   return <Outlet />;

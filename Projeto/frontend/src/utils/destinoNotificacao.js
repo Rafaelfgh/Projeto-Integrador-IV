@@ -6,7 +6,7 @@ import { supabase } from '../backend/supabaseClient';
 // ?aviso=, ?recado= e ?condominio= (painel do Dev).
 
 const INICIO = {
-  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/painel',
+  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/dashboard',
   FUNCIONARIO: '/painel-funcionario', MORADOR: '/avisos',
 };
 
@@ -57,7 +57,7 @@ export const destinoDaNotificacao = async (notificacao, papel) => {
     case 'perfil':
       return tipo === 'TROCAR_SENHA' ? '/primeiro-acesso' : '/perfil';
     case 'sindico':
-      return tipo === 'SINDICO_PROMOVIDO' ? '/painel' : '/avisos';
+      return tipo === 'SINDICO_PROMOVIDO' ? '/dashboard' : '/avisos';
     case 'morador':
     case 'funcionario':
       if (tipo === 'NOVO_CADASTRO') return '/painel-master?tab=usuarios&sub=pendentes';

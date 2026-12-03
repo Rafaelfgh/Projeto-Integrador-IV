@@ -13,6 +13,7 @@ import { passaFiltroData, anosDe, FILTRO_DATA_VAZIO } from '../components/Filtro
 import { urgentesPrimeiro } from './statusOcorrencia';
 import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, categoriasQueAtende } from './categorias';
 import { ordenarAvisos } from './avisos';
+import { telaInicial } from './inicio';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -240,5 +241,19 @@ describe('avisos fixados', () => {
     const lista = [{ id: 1, fixado_em: null }, { id: 2, fixado_em: '2026-12-01T10:00:00Z' }];
     ordenarAvisos(lista);
     expect(lista.map(a => a.id)).toEqual([1, 2]);
+  });
+});
+
+describe('primeira tela depois do login', () => {
+  it('síndico e gestor de condomínios começam na Visão Geral', () => {
+    expect(telaInicial({ role: 'SINDICO' })).toBe('/dashboard');
+    expect(telaInicial({ role: 'SINDICO', profissional: true })).toBe('/dashboard');
+  });
+  it('os outros perfis continuam como antes', () => {
+    expect(telaInicial({ role: 'MASTER' })).toBe('/painel-master');
+    expect(telaInicial({ role: 'FUNCIONARIO' })).toBe('/painel-funcionario');
+    expect(telaInicial({ role: 'DEV' })).toBe('/painel-dev');
+    expect(telaInicial({ role: 'MORADOR' })).toBe('/avisos');
+    expect(telaInicial(null)).toBe('/avisos');
   });
 });

@@ -72,8 +72,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const ITENS_INFERIOR = {
     MORADOR: [['/avisos', Megaphone, 'Avisos'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/reservas', CalendarDays, 'Reservas']],
     SINDICO: gestor
-      ? [['/central', Building, 'Central'], ['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/recados', Mail, 'Recados', recados.total]]
-      : [['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
+      ? [['/dashboard', BarChart, 'Visão'], ['/central', Building, 'Central'], ['/feed', Activity, 'Mural'], ['/recados', Mail, 'Recados', recados.total]]
+      : [['/dashboard', BarChart, 'Visão'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
     FUNCIONARIO: [...(ehPorteiro ? [['/encomendas', Package, 'Encomendas']] : []), ['/painel-funcionario', PenTool, 'Tarefas'], ['/recados', Mail, 'Recados', recados.total], ['/avisos', Megaphone, 'Avisos']],
     MASTER: [['/painel-master?tab=overview', LayoutDashboard, 'Visão'], ['/feed', Activity, 'Mural'], ['/painel-master?tab=usuarios', Users, 'Moradores', contadores.moradores_pendentes], ['/funcionarios', ShieldCheck, 'Funcionários']],
     DEV: [['/painel-dev', Building, 'Condomínios'], ['/exclusoes-conta', UserX, 'Exclusões']],
@@ -131,6 +131,27 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
         {/* ── Nav ── */}
         <div className="sidebar-nav-container">
 
+          {/* SECTION: PAINEL DO SÍNDICO */}
+          {visualContext === 'SINDICO' && (
+            <div className="nav-group">
+              <p className="nav-section-title">Painel do Síndico</p>
+              <nav className="nav-list">
+                {navItem('/dashboard', BarChart, 'Visão Geral', '')}
+                <a href="#" className={`nav-item ${currentPath === '/painel' && (!location.search || location.search === '?tab=overview') ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/painel?tab=overview'); }}>
+                  <LayoutDashboard className="nav-icon" /><span>Dashboard Síndico</span>
+                </a>
+                {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
+                {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}
+                {navItem('/reclamacoes', Gavel, 'Reclamações', null, contadores.reclamacoes_abertas)}
+                {navItem('/abertas-prolongadas', AlarmClock, 'Abertas +2 dias', null, contadores.abertas_paradas)}
+                {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
+                {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
+                {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {administracao}
+              </nav>
+            </div>
+          )}
+
           {/* SECTION: MINHA GESTÃO (Gestor de condomínios) */}
           {gestor && (
             <div className="nav-group">
@@ -146,7 +167,6 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
             <div className="nav-group">
               <p className="nav-section-title">Workspace</p>
               <nav className="nav-list">
-                {visualContext === 'SINDICO' && navItem('/dashboard', LayoutDashboard, 'Visão Geral', '')}
                 {visualContext === 'MORADOR' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
                 {navItem('/feed', Activity, 'Mural de Ocorrências', '')}
                 {visualContext === 'SINDICO' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
@@ -178,26 +198,6 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {navItem('/painel-funcionario', PenTool, 'Minhas Tarefas Técnicas')}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/avisos', Megaphone, 'Mural de Avisos')}
-              </nav>
-            </div>
-          )}
-
-          {/* SECTION: PAINEL DO SÍNDICO */}
-          {visualContext === 'SINDICO' && (
-            <div className="nav-group">
-              <p className="nav-section-title">Painel do Síndico</p>
-              <nav className="nav-list">
-                <a href="#" className={`nav-item ${currentPath === '/painel' && (!location.search || location.search === '?tab=overview') ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/painel?tab=overview'); }}>
-                  <LayoutDashboard className="nav-icon" /><span>Dashboard Síndico</span>
-                </a>
-                {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
-                {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}
-                {navItem('/reclamacoes', Gavel, 'Reclamações', null, contadores.reclamacoes_abertas)}
-                {navItem('/abertas-prolongadas', AlarmClock, 'Abertas +2 dias', null, contadores.abertas_paradas)}
-                {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
-                {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
-                {navItem('/encomendas', Package, 'Livro de Encomendas')}
-                {administracao}
               </nav>
             </div>
           )}

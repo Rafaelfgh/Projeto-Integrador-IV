@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, User, Building, Loader2, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { carregarPerfil } from '../services/perfilService';
+import { telaInicial } from '../utils/inicio';
 import { supabase } from '../backend/supabaseClient';
 import LogoHabitareAnimada from '../components/LogoHabitareAnimada';
 import { ehApp, entrarComGoogleNoApp, aoFecharNavegador } from '../services/appNativo';
@@ -39,9 +40,7 @@ const FAISCAS = Array.from({ length: 6 }, () => {
 });
 
 // Tela inicial de cada perfil depois do login
-const destinoPorPapel = (papel, profissional = false) => (profissional ? '/central' : {
-  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/painel', FUNCIONARIO: '/painel-funcionario',
-}[papel] || '/avisos');
+const destinoPorPapel = (papel) => telaInicial({ role: papel });
 
 // Logo oficial do Google (4 cores), exigida no botão "Entrar com Google"
 const LogoGoogle = () => (
@@ -91,7 +90,7 @@ const Login = () => {
         if (!ativo) return;
         if (perfil) {
           loginRef.current(perfil);
-          navigate(destinoPorPapel(perfil.role, perfil.profissional), { replace: true });
+          navigate(destinoPorPapel(perfil.role), { replace: true });
         } else if (viaGoogle) {
           navigate('/cadastro?google=1', { replace: true });
         } else {
@@ -183,7 +182,7 @@ const Login = () => {
       login(userData);
 
       // 3. Redirecionamento por papel
-      navigate(destinoPorPapel(userData.role, userData.profissional));
+      navigate(destinoPorPapel(userData.role));
 
     } catch (error) {
       console.error('Erro no login:', error);
