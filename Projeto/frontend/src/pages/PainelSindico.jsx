@@ -31,6 +31,7 @@ const CATEGORIA_LABEL = {
   'jardinagem':   'Jardinagem',
   'seguranca':    'Segurança',
   'areas_comuns': 'Áreas Comuns',
+  'geral':        'Geral',
   'estrutural':   'Estrutural',
   'barulho':      'Barulho/Perturbação',
   'garagem':      'Garagem/Estacionamento',

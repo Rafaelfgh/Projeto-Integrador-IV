@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { categoriasQueAtende, CATEGORIA_GERAL } from '../utils/categorias';
 import { EtiquetaUrgente, BotaoUrgente } from '../components/EtiquetaUrgente';
 import { urgentesPrimeiro } from '../utils/statusOcorrencia';
 import BotaoCamera from '../components/CameraFoto';
@@ -61,6 +62,7 @@ const CATEGORIA_META = {
   barulho:       { label: 'Barulho',         class: 'ms-icon-purple' },
   garagem:       { label: 'Garagem',         class: 'ms-icon-blue'   },
   areas_comuns:  { label: 'Áreas Comuns',    class: 'ms-icon-purple' },
+  geral:         { label: 'Geral',           class: 'ms-icon-orange' },
   estrutural:    { label: 'Estrutural',      class: 'ms-icon-purple' },
 };
 
@@ -108,7 +110,7 @@ const OcorrenciaCard = ({ ocorrencia, onAbrir, categoriaNome }) => {
         <div className="placa-meta">
           {ocorrencia.origem === 'atribuida'
             ? <span className="pf-origem atribuida">Atribuída pelo síndico</span>
-            : ocorrencia.status !== 'Resolvida' && <span className="pf-origem livre">Sua especialidade · disponível</span>}
+            : ocorrencia.status !== 'Resolvida' && <span className="pf-origem livre">{ocorrencia.categoria === CATEGORIA_GERAL ? 'Geral' : 'Sua especialidade'} · disponível</span>}
           {ocorrencia.privacidade === 'pessoal' && <span className="pf-origem pessoal">No apartamento</span>}
           <span><CalendarDays size={12} /> {ocorrencia.status === 'Resolvida' && ocorrencia.concluida_em
             ? `Concluída em ${new Date(ocorrencia.concluida_em).toLocaleDateString('pt-BR')}`
@@ -469,16 +471,15 @@ const PainelFuncionario = () => {
       setLoading(false);
       return;
     }
-    const especialidades = (esp || []).map(e => e.categoria);
+    // Especialidades dele + "Geral" (qualquer funcionário atende)
+    const especialidades = categoriasQueAtende((esp || []).map(e => e.categoria));
 
     let consulta = supabase
       .from('Ocorrencias')
       .select(OCORRENCIA_CAMPOS)
       .eq('condominio_id', currentUser.condominio_id)
       .order('created_at', { ascending: false });
-    consulta = especialidades.length > 0
-      ? consulta.or(`atribuido_a.eq.${currentUser.id},and(atribuido_a.is.null,privacidade.eq.mural,categoria.in.(${especialidades.join(',')}))`)
-      : consulta.eq('atribuido_a', currentUser.id);
+    consulta = consulta.or(`atribuido_a.eq.${currentUser.id},and(atribuido_a.is.null,privacidade.eq.mural,categoria.in.(${especialidades.join(',')}))`);
 
     const { data: occData, error: erroOcc } = await consulta;
     if (erroOcc) {
@@ -577,7 +578,7 @@ const PainelFuncionario = () => {
             </button>
             <div className="header-breadcrumbs">
               <h2 className="header-title">Minhas Tarefas Técnicas</h2>
-              <p className="header-date">Tarefas atribuídas a você e ocorrências da sua especialidade</p>
+              <p className="header-date">Tarefas atribuídas a você, ocorrências da sua especialidade e as gerais</p>
             </div>
           </div>
 
@@ -680,7 +681,7 @@ const PainelFuncionario = () => {
                 <h4 className="ms-empty-title">{aba === 'tarefas' ? 'Nenhuma tarefa encontrada' : 'Nenhuma ocorrência concluída ainda'}</h4>
                 <p className="ms-empty-desc">
                   {aba === 'tarefas'
-                    ? 'Nenhuma tarefa atribuída ou ocorrência da sua especialidade no momento.'
+                    ? 'Nenhuma tarefa atribuída, da sua especialidade ou geral no momento.'
                     : 'As ocorrências que você concluir aparecem aqui.'}
                 </p>
               </div>

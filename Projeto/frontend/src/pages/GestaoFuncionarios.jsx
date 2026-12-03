@@ -12,6 +12,7 @@ import AvatarUsuario from '../components/AvatarUsuario';
 import AbasAdministracao from '../components/AbasAdministracao';
 import { useAuth } from '../contexts/AuthContext';
 import { useCategorias } from '../hooks/useCategorias';
+import { especialidadesEscolhiveis } from '../utils/categorias';
 import { useUrlFoto } from '../hooks/useUrlFoto';
 import { supabase } from '../backend/supabaseClient';
 import { esquecerFoto } from '../services/fotoFuncionario';
@@ -421,7 +422,7 @@ const GestaoFuncionarios = () => {
           <div className="janela-campo">
             <span className="janela-rotulo">Especialidades <span>(recebe as ocorrências dessas categorias)</span></span>
             <div className="esp-grid">
-              {categorias.map(c => {
+              {especialidadesEscolhiveis(categorias).map(c => {
                 const ativo = form.especialidades.includes(c.slug);
                 return (
                   <button
@@ -457,7 +458,7 @@ const GestaoFuncionarios = () => {
             </button>
           </>}
         >
-          <p className="janela-texto">O funcionário é notificado das novas ocorrências dessas categorias e as vê no painel dele.</p>
+          <p className="janela-texto">O funcionário é notificado das novas ocorrências dessas categorias e as vê no painel dele. As da categoria Geral vão para todos os funcionários.</p>
           <div className="esp-grid">
             {categorias.map(c => {
               const ativo = espEdit.selecionadas.includes(c.slug);

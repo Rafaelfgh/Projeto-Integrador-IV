@@ -11,6 +11,7 @@ import { separarLocal, placaDaOcorrencia } from './placa';
 import { resumoDias, horaCurta } from './dependencias';
 import { passaFiltroData, anosDe, FILTRO_DATA_VAZIO } from '../components/FiltroData';
 import { urgentesPrimeiro } from './statusOcorrencia';
+import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, categoriasQueAtende } from './categorias';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -204,5 +205,22 @@ describe('CPF ou CNPJ do gestor', () => {
     expect(documentoParaExibir('CPF', '12345678909')).toBe('CPF 123.456.789-09');
     expect(documentoParaExibir('CPF', '12345678909', { ocultar: true })).toBe('CPF ***.456.789-**');
     expect(documentoParaExibir('CPF', null)).toBe('');
+  });
+});
+
+describe('categoria Geral', () => {
+  const lista = [
+    { slug: 'hidraulica', ativo: true }, { slug: 'areas_comuns', ativo: true },
+    { slug: 'geral', ativo: false }, { slug: 'garagem', ativo: true },
+  ];
+  it('na hora de escolher, Geral entra e Áreas Comuns sai', () => {
+    expect(categoriasParaEscolher(lista).map(c => c.slug)).toEqual(['hidraulica', 'geral', 'garagem']);
+  });
+  it('Geral não é especialidade: todo funcionário já atende', () => {
+    expect(especialidadesEscolhiveis(categoriasParaEscolher(lista)).map(c => c.slug)).toEqual(['hidraulica', 'garagem']);
+  });
+  it('o funcionário atende a Geral, mesmo sem especialidade', () => {
+    expect(categoriasQueAtende([])).toEqual([CATEGORIA_GERAL]);
+    expect(categoriasQueAtende(['hidraulica', 'geral'])).toEqual(['hidraulica', 'geral']);
   });
 });
