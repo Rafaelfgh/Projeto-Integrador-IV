@@ -60,7 +60,7 @@ export default function CentralGestor() {
             <button className="mobile-menu-btn" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button>
             <div className="header-breadcrumbs">
               <h2 className="header-title">Central</h2>
-              <p className="header-date">O que precisa da sua atenção em cada condomínio que você administra</p>
+              <p className="header-date">Pendências de cada condomínio</p>
             </div>
           </div>
           <div className="header-right">

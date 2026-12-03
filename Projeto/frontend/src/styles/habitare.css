@@ -804,6 +804,8 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 /* Menu lateral: cada item em uma linha só (mesma altura para todos, com ou sem bolinha) */
 :root .sidebar .nav-item, :root .nav-list .nav-item { gap: 0.75rem; }
 :root .nav-list .nav-item > span:not(.nav-badge) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A Poppins deixa as letras acima do meio da linha: desce só o texto para o meio dele bater com o meio do ícone */
+:root .nav-list .nav-item > span:not(.nav-badge) { padding-top: 2px; }
 :root .nav-list .nav-item .nav-badge { height: 20px; min-width: 20px; line-height: 20px; flex-shrink: 0; }
 
 /* Mural: "Pronunciar-se"/"Editar" com o mesmo desenho do botão "Detalhes" */
