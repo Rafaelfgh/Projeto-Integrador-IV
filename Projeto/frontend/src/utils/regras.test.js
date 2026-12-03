@@ -14,6 +14,7 @@ import { urgentesPrimeiro } from './statusOcorrencia';
 import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, categoriasQueAtende } from './categorias';
 import { ordenarAvisos } from './avisos';
 import { telaInicial } from './inicio';
+import { validarEnquete, percentuais, saidaDoMural } from './enquetes';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -255,5 +256,28 @@ describe('primeira tela depois do login', () => {
     expect(telaInicial({ role: 'DEV' })).toBe('/painel-dev');
     expect(telaInicial({ role: 'MORADOR' })).toBe('/avisos');
     expect(telaInicial(null)).toBe('/avisos');
+  });
+});
+
+describe('enquetes', () => {
+  const agora = new Date('2026-12-03T12:00:00Z');
+  const amanha = '2026-12-04T12:00:00Z';
+  it('aceita pergunta com 2 a 6 opções diferentes e prazo futuro', () => {
+    expect(validarEnquete({ titulo: 'Melhor dia?', opcoes: ['Sábado', 'Domingo'], votacaoAte: amanha }, agora)).toBeNull();
+  });
+  it('recusa pergunta vazia, poucas/muitas opções, repetidas e prazo passado', () => {
+    expect(validarEnquete({ titulo: ' ', opcoes: ['A', 'B'], votacaoAte: amanha }, agora)).toMatch(/pergunta/i);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['A', ' '], votacaoAte: amanha }, agora)).toMatch(/2 a 6/);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['1', '2', '3', '4', '5', '6', '7'], votacaoAte: amanha }, agora)).toMatch(/2 a 6/);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['Sim', ' sim '], votacaoAte: amanha }, agora)).toMatch(/repetid/i);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['A', 'B'], votacaoAte: '2026-12-02T12:00:00Z' }, agora)).toMatch(/futura/i);
+  });
+  it('porcentagens inteiras que somam 100', () => {
+    expect(percentuais([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentuais([2, 0])).toEqual([100, 0]);
+    expect(percentuais([0, 0])).toEqual([0, 0]);
+  });
+  it('fica no mural 7 dias depois da votação', () => {
+    expect(saidaDoMural(amanha).toISOString()).toBe('2026-12-11T12:00:00.000Z');
   });
 });
