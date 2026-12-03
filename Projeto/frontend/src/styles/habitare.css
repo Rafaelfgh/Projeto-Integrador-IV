@@ -1051,3 +1051,15 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 .anexo-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(15, 23, 42, 0.35); pointer-events: none; }
 .anexo-remover { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(15, 23, 42, 0.7); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .anexo-remover:hover { background: #dc2626; }
+
+/* ── Legibilidade: texto secundário dentro das caixas de fundo laranja-claro ──
+   O cinza-claro sumia sobre o laranja-claro; passa a cinza-escuro (~7:1). O laranja da marca não muda. */
+:root .visibility-card.selected .visibility-text p,
+:root .upload-drop-zone:hover .upload-subtitle,
+:root .upload-drop-zone.drag-active .upload-subtitle,
+:root .notif-unread .notif-desc,
+:root .notif-unread .notif-time,
+:root .employee-card.recommended .emp-tasks,
+:root .feed-pronunciamento.tem-texto .feed-pron-texto {
+  color: var(--hab-texto-2);
+}
