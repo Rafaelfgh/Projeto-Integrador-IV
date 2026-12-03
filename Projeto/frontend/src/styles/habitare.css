@@ -1062,3 +1062,28 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 :root .employee-card.recommended .emp-tasks {
   color: var(--hab-texto-2);
 }
+
+/* ── Enquetes no Mural de Avisos e Eventos ── */
+.av-tipo.av-tipo-enquete { background: #dcfce7; color: #121417; }
+.enq-opcoes-form { display: flex; flex-direction: column; gap: 0.45rem; }
+.enq-opcao-form { display: flex; align-items: center; gap: 0.4rem; }
+.enq-opcao-form .janela-input { flex: 1; }
+.enq-remover { width: 32px; height: 32px; flex-shrink: 0; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #64748b; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.enq-remover:hover { color: #dc2626; border-color: #fecaca; }
+.enq { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.5rem; }
+.enq-status { margin: 0; font-size: 0.8rem; color: var(--hab-texto-3); }
+.enq-status strong { color: var(--hab-tinta); }
+.enq-escolhas { display: flex; flex-direction: column; gap: 0.4rem; }
+.enq-escolha { display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.7rem; border: 1px solid #e2e8f0; border-radius: 10px; cursor: pointer; font-size: 0.9rem; color: var(--hab-tinta); background: #fff; }
+.enq-escolha.ativa { border-color: var(--hab-laranja); background: #fff7ed; }
+.enq-escolha input { accent-color: var(--hab-laranja); }
+.enq-votar { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; }
+.enq-ajuda { margin: 0; font-size: 0.78rem; color: var(--hab-texto-3); }
+.enq-resultado { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.enq-linha { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.88rem; color: var(--hab-tinta); }
+.enq-linha em { font-style: normal; color: var(--hab-laranja-texto); font-weight: 600; font-size: 0.78rem; }
+.enq-barra { height: 8px; border-radius: 999px; background: #eef2f6; overflow: hidden; margin-top: 0.25rem; }
+.enq-barra span { display: block; height: 100%; background: #94a3b8; border-radius: 999px; transition: width 0.3s; }
+.enq-resultado li.nossa .enq-barra span { background: var(--hab-laranja); }
+.enq-carregando { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--hab-texto-3); }
+.enq-erro { margin: 0; color: #b91c1c; font-size: 0.82rem; }

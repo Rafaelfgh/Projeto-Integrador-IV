@@ -2,10 +2,11 @@
 do $$
 declare
   v_sind uuid; v_master uuid; v_func uuid; m1 uuid; m2 uuid := gen_random_uuid(); m1_bloco text; m1_apto text;
-  v_enq bigint; v_outra bigint; o1 bigint; o2 bigint; o_outra bigint; r jsonb; n int;
+  v_enq bigint; v_outra bigint; o1 bigint; o2 bigint; o_outra bigint; r jsonb; n int; v_palavra text;
 begin
   select sindico_id into v_sind from public."Gestao_Sindicos" where condominio_id = 4 and ativo;
   select master_id into v_master from public."Condominios" where id = 4;
+  select palavra into v_palavra from private.palavras_bloqueadas limit 1;  -- lida antes de trocar de papel
   select id into v_func from public."Funcionarios" where condominio_id = 4 and status = 'ATIVO' limit 1;
   select id, bloco, apartamento into m1, m1_bloco, m1_apto from public."Moradores"
    where condominio_id = 4 and status = 'ATIVO' and id <> v_sind limit 1;
@@ -34,6 +35,12 @@ begin
   begin
     perform public.criar_enquete(4, 'Pergunta', '', array['A', ' a '], now() + interval '2 days');
     raise exception 'FALHA: aceitou opção repetida';
+  exception when others then if sqlerrm like 'FALHA%' then raise; end if;
+  end;
+  begin  -- opção com palavra bloqueada (pega a palavra da própria lista do banco)
+    perform public.criar_enquete(4, 'Pergunta limpa', '',
+      array['Opção boa', 'Opção ' || v_palavra], now() + interval '2 days');
+    raise exception 'FALHA: aceitou palavrão na opção';
   exception when others then if sqlerrm like 'FALHA%' then raise; end if;
   end;
   v_enq := public.criar_enquete(4, 'Qual o melhor dia?', '', array['Sábado', 'Domingo'], now() + interval '2 days');
