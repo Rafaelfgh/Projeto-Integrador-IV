@@ -1039,3 +1039,7 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 .adm-arroba input { width: 100%; padding: 0.5rem 0.6rem 0.5rem 2rem; border: 1px solid #e2e8f0; border-radius: 10px; font: inherit; font-size: 0.9rem; box-sizing: border-box; }
 .adm-achado { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; width: 100%; padding: 0.8rem; border: 1px dashed #cbd5e1; border-radius: 12px; }
 @media (max-width: 640px) { .adm-unidade { grid-template-columns: 1fr; } .adm-abas { margin: 0.75rem 1rem 0; } .adm-container { padding: 1rem; } }
+
+/* ── Aviso/evento fixado no topo do mural ── */
+.av-card.av-card-fixado { border-color: var(--hab-laranja); box-shadow: 0 0 0 1px var(--hab-laranja); }
+.av-fixado { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--hab-laranja); color: var(--hab-tinta); font-size: 0.72rem; font-weight: 700; }

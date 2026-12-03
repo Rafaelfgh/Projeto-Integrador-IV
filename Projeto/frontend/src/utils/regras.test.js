@@ -12,6 +12,7 @@ import { resumoDias, horaCurta } from './dependencias';
 import { passaFiltroData, anosDe, FILTRO_DATA_VAZIO } from '../components/FiltroData';
 import { urgentesPrimeiro } from './statusOcorrencia';
 import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, categoriasQueAtende } from './categorias';
+import { ordenarAvisos } from './avisos';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -222,5 +223,22 @@ describe('categoria Geral', () => {
   it('o funcionário atende a Geral, mesmo sem especialidade', () => {
     expect(categoriasQueAtende([])).toEqual([CATEGORIA_GERAL]);
     expect(categoriasQueAtende(['hidraulica', 'geral'])).toEqual(['hidraulica', 'geral']);
+  });
+});
+
+describe('avisos fixados', () => {
+  it('fixados no topo (o fixado mais recente primeiro); o resto na ordem que veio', () => {
+    const lista = [
+      { id: 1, fixado_em: null },
+      { id: 2, fixado_em: '2026-12-01T10:00:00Z' },
+      { id: 3, fixado_em: null },
+      { id: 4, fixado_em: '2026-12-02T10:00:00Z' },
+    ];
+    expect(ordenarAvisos(lista).map(a => a.id)).toEqual([4, 2, 1, 3]);
+  });
+  it('não altera a lista original', () => {
+    const lista = [{ id: 1, fixado_em: null }, { id: 2, fixado_em: '2026-12-01T10:00:00Z' }];
+    ordenarAvisos(lista);
+    expect(lista.map(a => a.id)).toEqual([1, 2]);
   });
 });

@@ -2,13 +2,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import BotaoCamera from '../components/CameraFoto';
 import ErroCarregamento from '../components/ErroCarregamento';
 import {
-  Menu, Megaphone, CalendarDays, Clock, Plus, X, ImagePlus, Trash2, TimerOff, RefreshCw, Inbox, Loader2, Camera,
+  Menu, Megaphone, CalendarDays, Clock, Plus, X, ImagePlus, Trash2, TimerOff, RefreshCw, Inbox, Loader2, Camera, Pin, PinOff,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
 import { useAuth } from '../contexts/AuthContext';
+import { ordenarAvisos } from '../utils/avisos';
 import { supabase } from '../backend/supabaseClient';
 import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import { garantirSemPalavrao } from '../utils/palavroes';
@@ -284,13 +285,22 @@ const MuralAvisos = () => {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const ativos    = avisos.filter(a => new Date(a.expira_em).getTime() > agora);
+  // Fixados no topo enquanto valem; expirado sai do topo junto com o mural
+  const ativos    = ordenarAvisos(avisos.filter(a => new Date(a.expira_em).getTime() > agora));
   const expirados = avisos.filter(a => new Date(a.expira_em).getTime() <= agora);
   const lista     = aba === 'ativos' ? ativos : expirados;
 
   const encerrar = async (aviso) => {
     const { error } = await supabase.from('avisos').update({ expira_em: new Date().toISOString() }).eq('id', aviso.id);
     if (error) { alert('Não foi possível encerrar: ' + error.message); return; }
+    carregar();
+  };
+
+  // Fixar/desafixar no topo do mural (só a gestão; o banco confere)
+  const alternarFixado = async (aviso) => {
+    const { error } = await supabase.from('avisos')
+      .update({ fixado_em: aviso.fixado_em ? null : new Date().toISOString() }).eq('id', aviso.id);
+    if (error) { alert('Não foi possível fixar: ' + error.message); return; }
     carregar();
   };
 
@@ -373,12 +383,13 @@ const MuralAvisos = () => {
                     <article
                       key={aviso.id}
                       id={`aviso-${aviso.id}`}
-                      className={`av-card${evento ? ' av-card-evento' : ''}${String(aviso.id) === avisoDoLink ? ' av-destaque' : ''}`}
+                      className={`av-card${evento ? ' av-card-evento' : ''}${aba === 'ativos' && aviso.fixado_em ? ' av-card-fixado' : ''}${String(aviso.id) === avisoDoLink ? ' av-destaque' : ''}`}
                     >
                       <header className="av-card-topo">
                         <span className={`av-tipo${evento ? ' av-tipo-evento' : ''}`}>
                           {evento ? <CalendarDays size={13} /> : <Megaphone size={13} />} {evento ? 'Evento' : 'Aviso'}
                         </span>
+                        {aba === 'ativos' && aviso.fixado_em && <span className="av-fixado"><Pin size={12} /> Fixado</span>}
                         <span className="av-meta">{aviso.autor_nome} · {formatar(aviso.created_at)}</span>
                       </header>
 
@@ -411,6 +422,11 @@ const MuralAvisos = () => {
                         <span className="av-expira"><Clock size={13} /> {aba === 'ativos' ? 'Sai do mural em' : 'Expirou em'} {formatar(aviso.expira_em)}</span>
                         {isGestor && (
                           <div className="av-acoes">
+                            {aba === 'ativos' && (
+                              <button className="av-link" onClick={() => alternarFixado(aviso)} aria-pressed={!!aviso.fixado_em}>
+                                {aviso.fixado_em ? <><PinOff size={14} /> Desafixar</> : <><Pin size={14} /> Fixar no topo</>}
+                              </button>
+                            )}
                             {aba === 'ativos' && (
                               <button className="av-link" onClick={() => encerrar(aviso)}><TimerOff size={14} /> Encerrar agora</button>
                             )}
