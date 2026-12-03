@@ -14,7 +14,7 @@ begin
 
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
   values (v_gestor, 'authenticated', 'authenticated', 'gestor.admin@exemplo.test',
-          '{"tipo":"sindico_profissional","nome":"Gestor Admin","usuario":"gestor.admin","telefone":"61900000002"}');
+          '{"tipo":"sindico_profissional","nome":"Gestor Admin","usuario":"gestor.admin","telefone":"61900000002","tipo_documento":"CPF","documento":"90000000003"}');
   insert into public."Ocorrencias" (titulo, descricao, categoria, privacidade, condominio_id, morador_id, status, urgente)
   values ('Teste contagem urgente', 'teste automatizado', 'manutencao', 'mural', 4, v_mor4, 'Aberta', true) returning id into v_oc;
 

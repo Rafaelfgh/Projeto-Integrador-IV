@@ -3,10 +3,10 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Check, Info, User, KeyRound, Loader2, AtSign } from 'lucide-react';
 import { supabase } from '../backend/supabaseClient';
 import {
-  somenteLetras, mascaraTelefone, mascaraEmail,
+  somenteLetras, mascaraTelefone, mascaraEmail, mascaraCPF, mascaraCNPJ,
   telefoneCompleto, emailValido, valorDigitado, TAMANHO,
 } from '../utils/mascaras';
-import { normalizarUsuario, usuarioValido } from '../utils/gestor';
+import { normalizarUsuario, usuarioValido, documentoGestorValido } from '../utils/gestor';
 import MarcaHabitare from '../components/MarcaHabitare';
 import './NovoCondominio.css';
 
@@ -21,8 +21,10 @@ const MASCARAS = {
 const CadastroGestor = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
-    nome: '', usuario: '', telefone: '', email: '', senha: '', confirmarSenha: '',
+    nome: '', usuario: '', telefone: '', tipoDocumento: 'CPF', documento: '', email: '', senha: '', confirmarSenha: '',
   });
+  // Máscara do documento conforme o tipo escolhido (CPF da pessoa ou CNPJ da empresa)
+  const mascaraDoc = (tipo) => (tipo === 'CNPJ' ? mascaraCNPJ : mascaraCPF);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [enviado, setEnviado] = useState(false);
@@ -30,7 +32,13 @@ const CadastroGestor = () => {
   const handleInputChange = (e) => {
     const { id, value } = e.target;
     const mascara = MASCARAS[id];
-    const novo = id === 'usuario' ? normalizarUsuario(value) : mascara ? valorDigitado(e, mascara) : value;
+    if (id === 'tipoDocumento') {
+      // Refaz a máscara do que já foi digitado no novo formato
+      return setFormData(prev => ({ ...prev, tipoDocumento: value, documento: mascaraDoc(value)(prev.documento) }));
+    }
+    const novo = id === 'usuario' ? normalizarUsuario(value)
+      : id === 'documento' ? valorDigitado(e, mascaraDoc(formData.tipoDocumento))
+      : mascara ? valorDigitado(e, mascara) : value;
     setFormData(prev => ({ ...prev, [id]: novo }));
   };
 
@@ -42,6 +50,8 @@ const CadastroGestor = () => {
       formData.nome.trim().length < 2         ? 'Informe seu nome.' :
       !usuarioValido(formData.usuario)        ? 'O @ precisa ter de 3 a 30 caracteres: letras, números, ponto ou sublinhado.' :
       !telefoneCompleto(formData.telefone)    ? 'O telefone precisa ter DDD + 9 números.' :
+      !documentoGestorValido(formData.tipoDocumento, formData.documento)
+        ? (formData.tipoDocumento === 'CPF' ? 'O CPF precisa ter 11 números.' : 'O CNPJ precisa ter 14 números.') :
       !emailValido(formData.email)            ? 'Informe um e-mail válido (ex.: nome@gmail.com).' :
       formData.senha.length < 6               ? 'A senha precisa ter pelo menos 6 caracteres.' :
       formData.senha !== formData.confirmarSenha ? 'As senhas não coincidem. Digite a mesma senha nos dois campos.' :
@@ -60,13 +70,15 @@ const CadastroGestor = () => {
             nome: formData.nome.trim(),
             usuario: formData.usuario,
             telefone: formData.telefone,
+            tipo_documento: formData.tipoDocumento,
+            documento: formData.documento,
           },
         },
       });
       if (error) {
         if (/already registered/i.test(error.message)) throw new Error('Este e-mail já está cadastrado.');
-        // O @ já foi validado aqui; o erro do banco que sobra é o @ repetido
-        if (/database error/i.test(error.message)) throw new Error('Esse @ já está em uso. Escolha outro.');
+        // O formato já foi conferido aqui; o erro do banco que sobra é @ ou CPF repetido
+        if (/database error/i.test(error.message)) throw new Error('Esse @ ou esse CPF já está cadastrado. Confira os dados ou escolha outro @.');
         throw error;
       }
       await supabase.auth.signOut();
@@ -139,6 +151,21 @@ const CadastroGestor = () => {
                 {campo('Telefone *', { id: 'telefone', type: 'tel', inputMode: 'numeric', maxLength: TAMANHO.telefone, autoComplete: 'tel', placeholder: '(00) 00000-0000' })}
                 <p className="nc-aviso full-width">
                   O @ é como o Master do condomínio encontra você. Só letras, números, ponto e sublinhado.
+                </p>
+                <div className="nc-form-group">
+                  <label className="nc-label" htmlFor="tipoDocumento">Documento *</label>
+                  <select id="tipoDocumento" className="nc-select" value={formData.tipoDocumento} onChange={handleInputChange} disabled={loading}>
+                    <option value="CPF">CPF (pessoa física)</option>
+                    <option value="CNPJ">CNPJ (sua empresa)</option>
+                  </select>
+                </div>
+                {campo(`${formData.tipoDocumento} *`, {
+                  id: 'documento', type: 'text', inputMode: 'numeric',
+                  maxLength: formData.tipoDocumento === 'CPF' ? TAMANHO.cpf : TAMANHO.cnpj,
+                  placeholder: formData.tipoDocumento === 'CPF' ? '000.000.000-00' : '00.000.000/0000-00',
+                })}
+                <p className="nc-aviso full-width">
+                  O Master vê este documento ao nomear você, para confirmar quem é.
                 </p>
               </div>
 

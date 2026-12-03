@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Shield, ShieldOff, Loader2, Search, Home, AtSign, Phone, Mail, UserCheck } from 'lucide-react';
+import { Menu, Shield, ShieldOff, Loader2, Search, Home, AtSign, Phone, Mail, UserCheck, IdCard } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
@@ -12,7 +12,7 @@ import Janela from '../components/Janela';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../backend/supabaseClient';
 import { VAZIO_UNIDADE, apartamentoEscolhido, descreverUnidade } from '../utils/unidades';
-import { normalizarUsuario, usuarioValido } from '../utils/gestor';
+import { normalizarUsuario, usuarioValido, documentoParaExibir } from '../utils/gestor';
 import './Dashboard.css';
 
 // Erros do banco em texto claro
@@ -58,7 +58,7 @@ export default function Administracao() {
         setSindico(null);
       } else if (g.tipo === 'profissional') {
         const { data: p, error: e2 } = await supabase.from('sindicos_profissionais')
-          .select('nome, usuario, foto, telefone, email').eq('id', g.sindico_id).maybeSingle();
+          .select('nome, usuario, foto, telefone, email, tipo_documento, documento').eq('id', g.sindico_id).maybeSingle();
         if (e2) throw e2;
         setSindico({ tipo: 'profissional', nome: p?.nome || 'Gestor de condomínios', ...p });
       } else {
@@ -136,6 +136,7 @@ export default function Administracao() {
         <span><AtSign size={13} /> {g.usuario}</span>
         {g.telefone && <span><Phone size={13} /> {g.telefone}</span>}
         {g.email && <span><Mail size={13} /> {g.email}</span>}
+        {g.documento && <span><IdCard size={13} /> {documentoParaExibir(g.tipo_documento, g.documento, { ocultar: true })}</span>}
       </div>
     </div>
   );

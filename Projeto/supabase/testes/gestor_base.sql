@@ -20,10 +20,10 @@ begin
   -- (c) cadastro de gestor cria o perfil
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
   values (v_gestor, 'authenticated', 'authenticated', 'gestor.teste@exemplo.test',
-          '{"tipo":"sindico_profissional","nome":"Gestor Teste","usuario":"Gestor.Teste","telefone":"61900000000"}');
+          '{"tipo":"sindico_profissional","nome":"Gestor Teste","usuario":"Gestor.Teste","telefone":"61900000000","tipo_documento":"CPF","documento":"90000000001"}');
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
   values (v_sem, 'authenticated', 'authenticated', 'gestor.sem@exemplo.test',
-          '{"tipo":"sindico_profissional","nome":"Gestor Sem","usuario":"gestor.sem","telefone":"61900000001"}');
+          '{"tipo":"sindico_profissional","nome":"Gestor Sem","usuario":"gestor.sem","telefone":"61900000001","tipo_documento":"CPF","documento":"90000000002"}');
   select count(*) into n from public.sindicos_profissionais where id = v_gestor and usuario = 'gestor.teste';
   if n <> 1 then raise exception 'FALHA (c): perfil do gestor não foi criado (ou @ não normalizado)'; end if;
 

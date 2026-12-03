@@ -11,7 +11,7 @@ begin
   insert into auth.users (id, aud, role, email) values (v_vitima, 'authenticated', 'authenticated', 'vitima@exemplo.test');
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
   values (v_gestor, 'authenticated', 'authenticated', 'gestor.foto@exemplo.test',
-          '{"tipo":"sindico_profissional","nome":"Gestor Foto","usuario":"gestor.foto","telefone":"61900000003"}');
+          '{"tipo":"sindico_profissional","nome":"Gestor Foto","usuario":"gestor.foto","telefone":"61900000003","tipo_documento":"CPF","documento":"90000000004"}');
   insert into auth.users (id, aud, role, email, raw_user_meta_data)
   values (v_pend, 'authenticated', 'authenticated', 'master.pendente@exemplo.test',
           '{"tipo":"master","nome":"Master Pendente","telefone":"61900000004","documento":"00000000000","condominio_nome":"Teste Pendente","endereco":"Rua Teste","cidade":"Brasília","estado":"DF","blocos":[{"nome":"A","andares":1,"aptos_por_andar":1}]}');
@@ -41,6 +41,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_gestor)::text, true);
   select count(*) into n from storage.objects where bucket_id = 'gestores' and name = v_gestor::text || '/foto.jpg';
   if n <> 1 then raise exception 'FALHA (3): gestor não enxerga a própria foto (trocar a foto falharia)'; end if;
+
+  -- (4) depois de limitar o que o gestor altera (só foto e telefone), a foto continua gravando
+  update public.sindicos_profissionais set foto = 'https://exemplo.test/f.jpg' where id = v_gestor;
+  if (select foto from public.sindicos_profissionais where id = v_gestor) is distinct from 'https://exemplo.test/f.jpg' then
+    raise exception 'FALHA (4): gestor não consegue mais gravar a própria foto';
+  end if;
 
   raise exception 'OK';
 end $$;

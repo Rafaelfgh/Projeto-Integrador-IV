@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AvatarUsuario from '../components/AvatarUsuario';
 import ExcluirConta from '../components/ExcluirConta';
 import FotoGestor from '../components/FotoGestor';
+import { documentoParaExibir } from '../utils/gestor';
 import { 
   User, Shield, Bell, Activity, Menu, MapPin, 
   Camera, Lock, Mail, Smartphone, Monitor, Globe,
@@ -33,6 +34,7 @@ const Perfil = () => {
   // --- LOGIC: Identificar Tabela e Condomínio ---
   const [condominioName, setCondominioName] = useState('Carregando condomínio...');
   const [tableName, setTableName] = useState('');
+  const [documentoGestor, setDocumentoGestor] = useState('');
 
   useEffect(() => {
     const fetchCondominio = async () => {
@@ -44,6 +46,9 @@ const Perfil = () => {
           // Gestor de condomínios: o condomínio vem do perfil (o que está aberto agora)
           setTableName('sindicos_profissionais');
           setCondominioName(currentUser.condominio_nome || 'Nenhum condomínio ainda');
+          const { data: doc } = await supabase.from('sindicos_profissionais')
+            .select('tipo_documento, documento').eq('id', currentUser.id).maybeSingle();
+          setDocumentoGestor(documentoParaExibir(doc?.tipo_documento, doc?.documento) || '—');
           return;
         }
         if (currentUser.role === 'MASTER') {
@@ -307,6 +312,10 @@ const Perfil = () => {
                           <div className="saas-form-group">
                             <label className="saas-label">Seu @</label>
                             <input className="saas-input readonly" type="text" value={`@${currentUser.usuario}`} disabled />
+                          </div>
+                          <div className="saas-form-group">
+                            <label className="saas-label">CPF / CNPJ</label>
+                            <input className="saas-input readonly" type="text" value={documentoGestor} disabled />
                           </div>
                           <FotoGestor />
                         </div>

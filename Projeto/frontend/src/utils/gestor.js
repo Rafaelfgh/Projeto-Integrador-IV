@@ -38,3 +38,18 @@ export const condominioDaNotificacao = (usuario, notificacao) => {
   if (!usuario?.profissional || !id || id === usuario.condominio_id) return null;
   return (usuario.condominios || []).some(c => c.id === id) ? id : null;
 };
+
+// CPF (11 números) ou CNPJ (14 números) do gestor — mesma regra do banco
+export const documentoGestorValido = (tipo, documento) => {
+  const n = String(documento ?? '').replace(/\D/g, '').length;
+  return (tipo === 'CPF' && n === 11) || (tipo === 'CNPJ' && n === 14);
+};
+
+// "CPF 123.456.789-09" / "CNPJ 11.222.333/0001-81"; ocultar esconde o começo e o fim do CPF
+export const documentoParaExibir = (tipo, documento, { ocultar = false } = {}) => {
+  const d = String(documento ?? '').replace(/\D/g, '');
+  if (!d) return '';
+  if (tipo === 'CNPJ') return `CNPJ ${d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')}`;
+  const cpf = d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  return `CPF ${ocultar ? cpf.replace(/^\d{3}/, '***').replace(/\d{2}$/, '**') : cpf}`;
+};

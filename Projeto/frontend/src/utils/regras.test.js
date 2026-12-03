@@ -1,5 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
-import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem, condominioDaNotificacao } from './gestor';
+import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem, condominioDaNotificacao, documentoGestorValido, documentoParaExibir } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -188,5 +188,21 @@ describe('gestor abre notificação de outro condomínio', () => {
     expect(condominioDaNotificacao(gestor, { condominio_id: 99 })).toBeNull();
     expect(condominioDaNotificacao({ ...gestor, profissional: false }, { condominio_id: 12 })).toBeNull();
     expect(condominioDaNotificacao(gestor, { condominio_id: null })).toBeNull();
+  });
+});
+
+describe('CPF ou CNPJ do gestor', () => {
+  it('CPF precisa de 11 números e CNPJ de 14 (com ou sem pontuação)', () => {
+    expect(documentoGestorValido('CPF', '123.456.789-09')).toBe(true);
+    expect(documentoGestorValido('CPF', '123.456.789')).toBe(false);
+    expect(documentoGestorValido('CNPJ', '11.222.333/0001-81')).toBe(true);
+    expect(documentoGestorValido('CNPJ', '123.456.789-09')).toBe(false);
+    expect(documentoGestorValido('', '12345678909')).toBe(false);
+  });
+  it('mostra com a máscara; o CPF pode sair escondido no meio', () => {
+    expect(documentoParaExibir('CNPJ', '11222333000181')).toBe('CNPJ 11.222.333/0001-81');
+    expect(documentoParaExibir('CPF', '12345678909')).toBe('CPF 123.456.789-09');
+    expect(documentoParaExibir('CPF', '12345678909', { ocultar: true })).toBe('CPF ***.456.789-**');
+    expect(documentoParaExibir('CPF', null)).toBe('');
   });
 });
