@@ -1059,7 +1059,6 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 :root .upload-drop-zone.drag-active .upload-subtitle,
 :root .notif-unread .notif-desc,
 :root .notif-unread .notif-time,
-:root .employee-card.recommended .emp-tasks,
-:root .feed-pronunciamento.tem-texto .feed-pron-texto {
+:root .employee-card.recommended .emp-tasks {
   color: var(--hab-texto-2);
 }

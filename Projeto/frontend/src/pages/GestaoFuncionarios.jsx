@@ -460,7 +460,7 @@ const GestaoFuncionarios = () => {
         >
           <p className="janela-texto">O funcionário é notificado das novas ocorrências dessas categorias e as vê no painel dele. As da categoria Geral vão para todos os funcionários.</p>
           <div className="esp-grid">
-            {categorias.map(c => {
+            {especialidadesEscolhiveis(categorias).map(c => {
               const ativo = espEdit.selecionadas.includes(c.slug);
               return (
                 <button
