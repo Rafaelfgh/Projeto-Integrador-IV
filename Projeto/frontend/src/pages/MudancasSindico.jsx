@@ -46,6 +46,14 @@ export default function MudancasSindico() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
+  // Mudança de hoje cujo horário já terminou: não dá mais para anunciar (o banco também recusa)
+  const horarioEncerrado = (m) => {
+    if (!config || m.data !== isoLocal(new Date())) return false;
+    const agora = new Date();
+    const hhmm = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+    return hhmm >= config.fim.slice(0, 5);
+  };
+
   const textoAviso = (m) => `Mudança no Bloco ${m.bloco} em ${dataCurta(m.data)}${config ? `, ${textoHorario(config.inicio, config.fim)}` : ''}: o elevador de serviço estará em uso.`;
 
   const publicar = async () => {
@@ -83,8 +91,9 @@ export default function MudancasSindico() {
                   </div>
                   {m.aviso_id
                     ? <span className="mud-selo avisado"><CheckCircle2 size={13} /> Avisado</span>
+                    : horarioEncerrado(m) ? <span className="mud-selo encerrado">Horário encerrado</span>
                     : <span className="mud-selo">Não avisado</span>}
-                  {!m.aviso_id && (
+                  {!m.aviso_id && !horarioEncerrado(m) && (
                     <button type="button" className="adm-btn" onClick={() => setAnunciar(m)}><Megaphone size={15} /> Avisar no mural</button>
                   )}
                 </li>
