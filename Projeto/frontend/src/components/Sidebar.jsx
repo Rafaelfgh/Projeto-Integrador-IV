@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../backend/supabaseClient';
 import {
-  LayoutDashboard, FileEdit, FileWarning, Activity, ClipboardList, Building, BarChart, LogOut, Settings, Users, PenTool, Shield, UserPlus, Package, Clock, ShieldCheck, Map, MessageSquare, Calendar, CalendarDays, Star, Vote, CheckSquare, FileText, CheckCircle2, ChevronRight, Home, Hourglass, AlarmClock, Gavel, Megaphone, ScanSearch, Mail, Layers, Menu, Plus, UserX,
+  Truck, LayoutDashboard, FileEdit, FileWarning, Activity, ClipboardList, Building, BarChart, LogOut, Settings, Users, PenTool, Shield, UserPlus, Package, Clock, ShieldCheck, Map, MessageSquare, Calendar, CalendarDays, Star, Vote, CheckSquare, FileText, CheckCircle2, ChevronRight, Home, Hourglass, AlarmClock, Gavel, Megaphone, ScanSearch, Mail, Layers, Menu, Plus, UserX,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -83,14 +83,14 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const somaN = (...ns) => ns.reduce((t, n) => t + (Number(n) || 0), 0);
   const PENDENTES_NO_MENU = {
     MORADOR: encomendas,
-    SINDICO: somaN(encomendas, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados),
-    MASTER: somaN(contadores.moradores_pendentes, recados.total, contadores.analise, contadores.pessoais, contadores.abertas_paradas, contadores.andamento_parados),
+    SINDICO: somaN(encomendas, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
+    MASTER: somaN(contadores.moradores_pendentes, recados.total, contadores.analise, contadores.pessoais, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
     FUNCIONARIO: recados.total,
   };
   const pendentesMenu = PENDENTES_NO_MENU[visualContext] || 0;
 
   // Administração = Síndico · Blocos · Dependências · Funcionários (fica marcado em qualquer subtela)
-  const ROTAS_ADMINISTRACAO = ['/administracao', '/blocos', '/dependencias', '/funcionarios'];
+  const ROTAS_ADMINISTRACAO = ['/administracao', '/blocos', '/dependencias', '/funcionarios', '/administracao/mudancas'];
   const administracao = (
     <a href="#" className={`nav-item ${ROTAS_ADMINISTRACAO.includes(currentPath) ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/administracao'); }}>
       <Settings className="nav-icon" /><span>Administração</span>
@@ -147,6 +147,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
                 {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
                 {administracao}
               </nav>
             </div>
@@ -172,6 +173,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {visualContext === 'SINDICO' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
                 {!gestor && navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
                 {!gestor && navItem('/reservas', CalendarDays, 'Reservas')}
+                {moraNoPredio && navItem('/mudanca', Truck, 'Mudança')}
                 {moraNoPredio && navItem('/minhas-encomendas', Package, 'Minhas Encomendas', null, encomendas)}
                 {visualContext === 'SINDICO' && navItem('/recados', Mail, 'Recados', null, recados.total)}
               </nav>
@@ -232,6 +234,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                   )}
                 </a>
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
                 {administracao}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}

@@ -15,6 +15,9 @@ const CadastroMorador = lazy(() => import('./pages/CadastroMorador'));
 const CadastroGestor = lazy(() => import('./pages/CadastroGestor'));
 const CentralGestor = lazy(() => import('./pages/CentralGestor'));
 const Administracao = lazy(() => import('./pages/Administracao'));
+const Mudanca = lazy(() => import('./pages/Mudanca'));
+const MudancasSindico = lazy(() => import('./pages/MudancasSindico'));
+const ConfigMudancas = lazy(() => import('./pages/ConfigMudancas'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -74,6 +77,7 @@ function App() {
           {/* Reservas de dependências: morador e síndico */}
           <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/reservas" element={<Reservas />} />
+            <Route path="/mudanca" element={<Mudanca />} />
           </Route>
           
           {/* Painel de Manutenção/Funcionário */}
@@ -94,6 +98,8 @@ function App() {
             <Route path="/administracao" element={<Administracao />} />
             <Route path="/blocos" element={<BlocosCondominio />} />
             <Route path="/dependencias" element={<DependenciasCondominio />} />
+            <Route path="/administracao/mudancas" element={<ConfigMudancas />} />
+            <Route path="/mudancas" element={<MudancasSindico />} />
           </Route>
 
           {/* Central do gestor de condomínios (síndico profissional): só ele */}

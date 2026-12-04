@@ -47,6 +47,8 @@ export const destinoDaNotificacao = async (notificacao, papel) => {
       return id ? `/minhas-encomendas?encomenda=${id}` : '/minhas-encomendas';
     case 'exclusao': // pedido de exclusão de conta (Equipe Habitare)
       return '/exclusoes-conta';
+    case 'mudanca': // agendada/cancelada: a gestão vê a lista; o morador, a própria mudança
+      return gestao ? '/mudancas' : '/mudanca';
     case 'reserva': // reserva cancelada porque a dependência foi removida
       return '/reservas';
     case 'recado':

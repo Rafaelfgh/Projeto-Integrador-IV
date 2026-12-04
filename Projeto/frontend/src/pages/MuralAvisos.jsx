@@ -296,9 +296,10 @@ const CartaoEnquete = ({ aviso }) => {
     const { data, error } = await supabase.rpc('resultado_enquete', { p_aviso: aviso.id });
     if (error) { setErro('Não foi possível carregar a enquete.'); return; }
     setDados(data);
-  }, [aviso.id, aviso.votacao_ate]); // recarrega quando a gestão encerra a votação
+  }, [aviso.id]);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  // recarrega também quando a gestão encerra a votação (o prazo muda)
+  useEffect(() => { carregar(); }, [carregar, aviso.votacao_ate]);
 
   const votar = async () => {
     if (!escolha) return;

@@ -1087,3 +1087,51 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 .enq-resultado li.nossa .enq-barra span { background: var(--hab-laranja); }
 .enq-carregando { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; color: var(--hab-texto-3); }
 .enq-erro { margin: 0; color: #b91c1c; font-size: 0.82rem; }
+
+/* ── Agendamento de mudança ── */
+.mud-container { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; max-width: 760px; }
+.mud-cartao { display: flex; gap: 0.75rem; align-items: flex-start; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.1rem 1.25rem; color: #334155; }
+.mud-cartao h3 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--hab-tinta); }
+.mud-cartao > div { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.mud-escolha { flex-direction: column; }
+.mud-agendada { border-color: var(--hab-laranja); }
+.mud-texto { margin: 0; color: var(--hab-texto-2); font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.mud-nota { margin: 0; color: var(--hab-texto-3); font-size: 0.8rem; }
+.mud-ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.88rem; }
+.mud-vazio { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 2.5rem 1rem; color: var(--hab-texto-3); }
+.mud-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.mud-item { display: grid; grid-template-columns: 1.3fr 1.2fr auto auto; align-items: center; gap: 0.75rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.75rem 1rem; }
+.mud-data { display: flex; align-items: center; gap: 0.5rem; color: var(--hab-tinta); text-transform: capitalize; }
+.mud-quem { display: flex; flex-direction: column; color: var(--hab-texto-2); font-size: 0.88rem; min-width: 0; }
+.mud-quem small { color: var(--hab-texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mud-selo { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #fef3c7; color: #92400e; white-space: nowrap; }
+.mud-selo.avisado { background: #dcfce7; color: #166534; }
+.mud-dias { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mud-dias button { min-width: 48px; padding: 0.45rem 0.6rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: var(--hab-texto-2); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.mud-dias button.ativo { background: var(--hab-laranja); border-color: var(--hab-laranja); color: var(--hab-tinta); }
+.mud-horas { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 0.75rem; }
+@media (max-width: 640px) {
+  .mud-item { grid-template-columns: 1fr auto; }
+  .mud-item .adm-btn { grid-column: 1 / -1; justify-content: center; }
+}
+
+/* Calendário mensal (mudança) */
+.cal { width: 100%; max-width: 360px; }
+.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; text-transform: capitalize; color: var(--hab-tinta); }
+.cal-topo button { width: 32px; height: 32px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cal-topo button:disabled { opacity: 0.35; cursor: default; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-semana { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--hab-texto-3); padding: 0.2rem 0; }
+.cal-dia { aspect-ratio: 1; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; color: var(--hab-tinta); cursor: pointer; }
+.cal-dia:hover:not(:disabled) { border-color: var(--hab-laranja); }
+.cal-dia:disabled { background: #f1f5f9; color: #a3aab5; cursor: default; }
+.cal-dia.ocupado { background: #fee2e2; color: #b91c1c; text-decoration: line-through; }
+.cal-dia.escolhido { background: var(--hab-laranja); border-color: var(--hab-laranja); color: var(--hab-tinta); font-weight: 700; }
+.cal-legenda { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.6rem; font-size: 0.75rem; color: var(--hab-texto-3); }
+.cal-legenda span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.cal-bola { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid #e2e8f0; }
+.cal-bola.livre { background: #fff; }
+.cal-bola.ocupado { background: #fee2e2; border-color: #fecaca; }
+.cal-bola.fora { background: #f1f5f9; }
+.mud-paragrafo { margin: 0; color: var(--hab-texto-2); font-size: 0.9rem; line-height: 1.5; }
+.mud-paragrafo .av-link { display: inline; padding: 0; font: inherit; font-weight: 600; text-decoration: underline; }
