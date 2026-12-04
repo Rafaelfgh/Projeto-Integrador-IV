@@ -15,6 +15,7 @@ import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, cat
 import { ordenarAvisos } from './avisos';
 import { telaInicial } from './inicio';
 import { validarEnquete, percentuais, saidaDoMural } from './enquetes';
+import { textoHorario, diaPermitido, DIAS_MUDANCA } from './mudancas';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -279,5 +280,26 @@ describe('enquetes', () => {
   });
   it('fica no mural 7 dias depois da votação', () => {
     expect(saidaDoMural(amanha).toISOString()).toBe('2026-12-11T12:00:00.000Z');
+  });
+});
+
+describe('mudanças', () => {
+  const config = { dias_semana: [1, 2, 3, 4, 5, 6], inicio: '08:00:00', fim: '17:30:00' };
+  it('horário em texto curto', () => {
+    expect(textoHorario('08:00:00', '17:00:00')).toBe('das 8h às 17h');
+    expect(textoHorario('08:30:00', '17:30:00')).toBe('das 8h30 às 17h30');
+  });
+  it('dia permitido: dia da semana configurado, de amanhã até 60 dias', () => {
+    const hoje = '2026-12-04'; // sexta
+    expect(diaPermitido('2026-12-05', config, hoje)).toBe(true);   // sábado
+    expect(diaPermitido('2026-12-06', config, hoje)).toBe(false);  // domingo
+    expect(diaPermitido('2026-12-04', config, hoje)).toBe(false);  // hoje
+    expect(diaPermitido('2026-12-03', config, hoje)).toBe(false);  // passado
+    expect(diaPermitido('2027-02-02', config, hoje)).toBe(true);   // 60 dias
+    expect(diaPermitido('2027-02-03', config, hoje)).toBe(false);  // 61 dias
+    expect(diaPermitido('2026-12-05', null, hoje)).toBe(false);    // sem configuração
+  });
+  it('os 7 dias da semana para a configuração', () => {
+    expect(DIAS_MUDANCA.map(d => d.valor)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 });
