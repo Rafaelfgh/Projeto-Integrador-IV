@@ -34,6 +34,11 @@ begin
   select id into o1 from public.enquete_opcoes where aviso_id = v_enq and texto = 'Sim';
   select id into o2 from public.enquete_opcoes where aviso_id = v_enq and texto = 'Não';
 
+  -- (f) explicação vazia não vira cópia da pergunta
+  if (select conteudo from public.avisos where id = v_enq) <> '' then
+    raise exception 'FALHA (f): explicação vazia virou texto';
+  end if;
+
   -- (c) gestão não muda o tipo nem adia o prazo depois de criada
   update public.avisos set tipo = 'aviso' where id = v_enq;
   select tipo into v_tipo from public.avisos where id = v_enq;

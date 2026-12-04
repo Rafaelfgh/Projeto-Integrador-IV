@@ -540,7 +540,7 @@ const MuralAvisos = () => {
                         <div className="av-quando"><CalendarDays size={15} /> {formatar(aviso.data_evento)}</div>
                       )}
 
-                      {!(enquete && aviso.conteudo === aviso.titulo) && <p className="av-texto">{aviso.conteudo}</p>}
+                      {aviso.conteudo?.trim() && aviso.conteudo !== aviso.titulo && <p className="av-texto">{aviso.conteudo}</p>}
                       {enquete && <CartaoEnquete aviso={aviso} />}
 
                       {aviso.imagens?.length > 0 && (
