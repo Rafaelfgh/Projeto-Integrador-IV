@@ -2,7 +2,17 @@
 
 export const MAX_CONVIDADOS = 50;
 
-export const cpfValido = (cpf) => String(cpf ?? '').replace(/\D/g, '').length === 11;
+// 11 números, sem todos iguais, com os dois dígitos verificadores certos (mesma regra do banco)
+export const cpfValido = (cpf) => {
+  const d = String(cpf ?? '').replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const digito = (n) => {
+    const soma = [...d.slice(0, n)].reduce((t, c, i) => t + Number(c) * (n + 1 - i), 0);
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+  return digito(9) === Number(d[9]) && digito(10) === Number(d[10]);
+};
 
 // Mensagem do primeiro problema da lista, ou null. jaNaLiberacao = convidados que a liberação já tem.
 export const validarConvidados = (lista, jaNaLiberacao = 0) => {
@@ -12,7 +22,7 @@ export const validarConvidados = (lista, jaNaLiberacao = 0) => {
   for (const c of preenchidos) {
     const nome = String(c.nome ?? '').trim();
     if (nome.length < 2) return 'Informe o nome de cada convidado.';
-    if (!cpfValido(c.cpf)) return `O CPF de ${nome} precisa ter 11 números.`;
+    if (!cpfValido(c.cpf)) return `O CPF de ${nome} não é válido. Confira os números.`;
   }
   return null;
 };

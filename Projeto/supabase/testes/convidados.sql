@@ -8,9 +8,10 @@ begin
   insert into auth.users (id, aud, role, email) values
     (a1, 'authenticated', 'authenticated', 'conv.a1@exemplo.test'), (b1, 'authenticated', 'authenticated', 'conv.b1@exemplo.test'),
     (f1, 'authenticated', 'authenticated', 'conv.f1@exemplo.test'), (f2, 'authenticated', 'authenticated', 'conv.f2@exemplo.test');
-  insert into public."Moradores" (id, nome, cpf, telefone, apartamento, bloco, condominio_id, status) values
-    (a1, 'Conv A1', '000.000.010-82', '(61) 90000-0019', '1201', 'A', 4, 'ATIVO'),
-    (b1, 'Conv B1', '000.000.011-63', '(61) 90000-0020', '1201', 'B', 4, 'ATIVO');
+  -- cadastrados há dois dias (o teste volta a data de uma liberação para ontem)
+  insert into public."Moradores" (id, nome, cpf, telefone, apartamento, bloco, condominio_id, status, created_at) values
+    (a1, 'Conv A1', '000.000.010-82', '(61) 90000-0019', '1201', 'A', 4, 'ATIVO', now() - interval '2 days'),
+    (b1, 'Conv B1', '000.000.011-63', '(61) 90000-0020', '1201', 'B', 4, 'ATIVO', now() - interval '2 days');
   insert into public."Funcionarios" (id, nome, condominio_id, status, porteiro) values
     (f1, 'Porteiro Teste', 4, 'ATIVO', true), (f2, 'Zelador Teste', 4, 'ATIVO', false);
 

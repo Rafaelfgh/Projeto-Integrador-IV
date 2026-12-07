@@ -39,6 +39,23 @@ export default function ConvidadosPortaria() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
+  // Tela aberta o dia todo na portaria: relógio a cada 30 s (some o que venceu) e nova busca a cada
+  // 1 min e quando a janela volta ao foco (some o que o morador cancelou)
+  useEffect(() => {
+    const relogio = setInterval(() => setAgora(new Date()), 30000);
+    const busca = setInterval(carregar, 60000);
+    window.addEventListener('focus', carregar);
+    return () => { clearInterval(relogio); clearInterval(busca); window.removeEventListener('focus', carregar); };
+  }, [carregar]);
+
+  // "Ver lista" busca de novo: se foi cancelada ou venceu, o banco já não devolve
+  const abrirLista = async (l) => {
+    const { data } = await supabase.from('liberacoes').select('id, bloco, apartamento, criada_em, expira_em, liberacao_convidados(id, nome, cpf)')
+      .eq('id', l.id).is('cancelada_em', null).gt('expira_em', new Date().toISOString()).maybeSingle();
+    if (!data) { carregar(); return; }
+    setAberta(data);
+  };
+
   const passaFiltro = (l) => {
     if (!filtro.bloco) return true;
     if (l.bloco.toLowerCase() !== filtro.bloco.trim().toLowerCase()) return false;
@@ -47,7 +64,7 @@ export default function ConvidadosPortaria() {
     if (filtro.apto && partes?.apto !== filtro.apto) return false;
     return true;
   };
-  const visiveis = (lista || []).filter(passaFiltro);
+  const visiveis = (lista || []).filter(l => new Date(l.expira_em) > agora).filter(passaFiltro);
 
   if (semAcesso) {
     return (
@@ -87,7 +104,7 @@ export default function ConvidadosPortaria() {
                       <p>{l.liberacao_convidados.length} {l.liberacao_convidados.length === 1 ? 'convidado' : 'convidados'} · {textoVencimento(l.expira_em, agora)}</p>
                     </div>
                   </div>
-                  <button type="button" className="btn-hab rv-dep-btn" onClick={() => setAberta(l)}><Users size={15} /> Ver lista</button>
+                  <button type="button" className="btn-hab rv-dep-btn" onClick={() => abrirLista(l)}><Users size={15} /> Ver lista</button>
                 </article>
               ))}
             </div>

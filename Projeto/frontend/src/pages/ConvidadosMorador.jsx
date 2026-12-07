@@ -73,6 +73,7 @@ export default function ConvidadosMorador() {
   const [janela, setJanela] = useState(null);     // { tipo: 'nova' | 'adicionar' | 'cancelar', lib? }
   const [aberta, setAberta] = useState(null);     // id da liberação com a lista aberta
   const [salvando, setSalvando] = useState(false);
+  const [erroCancelar, setErroCancelar] = useState(null);
   const [agora, setAgora] = useState(() => new Date());
 
   const carregar = useCallback(async () => {
@@ -105,8 +106,10 @@ export default function ConvidadosMorador() {
 
   const cancelar = async () => {
     setSalvando(true);
-    await supabase.rpc('cancelar_liberacao', { p_id: janela.lib.id });
+    setErroCancelar(null);
+    const { error } = await supabase.rpc('cancelar_liberacao', { p_id: janela.lib.id });
     setSalvando(false);
+    if (error) { setErroCancelar('Não foi possível cancelar. Confira a internet e tente de novo.'); return; }
     setJanela(null);
     carregar();
   };
@@ -129,7 +132,7 @@ export default function ConvidadosMorador() {
       {ativa && (
         <div className="mud-acoes">
           <button type="button" className="adm-btn" onClick={() => setJanela({ tipo: 'adicionar', lib: l })}><Plus size={15} /> Adicionar convidados</button>
-          <button type="button" className="adm-btn adm-btn-perigo" onClick={() => setJanela({ tipo: 'cancelar', lib: l })}><Ban size={15} /> Cancelar</button>
+          <button type="button" className="adm-btn adm-btn-perigo" onClick={() => { setErroCancelar(null); setJanela({ tipo: 'cancelar', lib: l }); }}><Ban size={15} /> Cancelar</button>
         </div>
       )}
     </article>
@@ -173,6 +176,7 @@ export default function ConvidadosMorador() {
             </button>
           </>}>
           <p className="janela-texto">A portaria deixa de ver esta lista na hora.</p>
+          {erroCancelar && <p className="janela-erro" role="alert">{erroCancelar}</p>}
         </Janela>
       )}
     </Pagina>

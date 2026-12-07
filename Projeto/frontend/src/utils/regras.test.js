@@ -306,15 +306,19 @@ describe('mudanças', () => {
 });
 
 describe('convidados', () => {
-  it('CPF com 11 números (com ou sem pontuação)', () => {
+  it('CPF com 11 números (com ou sem pontuação) e dígitos verificadores certos', () => {
     expect(cpfValido('123.456.789-09')).toBe(true);
+    expect(cpfValido('529.982.247-25')).toBe(true);
     expect(cpfValido('1234567890')).toBe(false);
+    expect(cpfValido('123.456.789-00')).toBe(false); // dígito errado
+    expect(cpfValido('111.111.111-11')).toBe(false); // todos iguais
   });
   it('lista: pelo menos um, nome e CPF de cada, até 50', () => {
     expect(validarConvidados([{ nome: 'Ana Souza', cpf: '123.456.789-09' }])).toBeNull();
     expect(validarConvidados([])).toMatch(/pelo menos um/);
     expect(validarConvidados([{ nome: ' ', cpf: '12345678909' }])).toMatch(/nome/);
     expect(validarConvidados([{ nome: 'Ana', cpf: '123' }])).toMatch(/CPF de Ana/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '123.456.789-00' }])).toMatch(/CPF de Ana/);
     expect(validarConvidados(Array.from({ length: 51 }, (_, i) => ({ nome: `C ${i}`, cpf: '12345678909' })))).toMatch(/50/);
     expect(validarConvidados([{ nome: 'Ana', cpf: '12345678909' }], 50)).toMatch(/50/); // já tem 50 na liberação
   });
