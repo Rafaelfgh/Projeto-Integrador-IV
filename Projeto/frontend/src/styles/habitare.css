@@ -1115,24 +1115,21 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
   .mud-item .adm-btn { grid-column: 1 / -1; justify-content: center; }
 }
 
-/* Calendário mensal (mudança) */
-.cal { width: 100%; max-width: 360px; }
-.cal-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; text-transform: capitalize; color: var(--hab-tinta); }
-.cal-topo button { width: 32px; height: 32px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.cal-topo button:disabled { opacity: 0.35; cursor: default; }
-.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal-semana { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--hab-texto-3); padding: 0.2rem 0; }
-.cal-dia { aspect-ratio: 1; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; font: inherit; font-size: 0.85rem; color: var(--hab-tinta); cursor: pointer; }
-.cal-dia:hover:not(:disabled) { border-color: var(--hab-laranja); }
-.cal-dia:disabled { background: #f1f5f9; color: #a3aab5; cursor: default; }
-.cal-dia.ocupado { background: #fee2e2; color: #b91c1c; text-decoration: line-through; }
-.cal-dia.escolhido { background: var(--hab-laranja); border-color: var(--hab-laranja); color: var(--hab-tinta); font-weight: 700; }
-.cal-legenda { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.6rem; font-size: 0.75rem; color: var(--hab-texto-3); }
-.cal-legenda span { display: inline-flex; align-items: center; gap: 0.3rem; }
-.cal-bola { width: 10px; height: 10px; border-radius: 3px; display: inline-block; border: 1px solid #e2e8f0; }
-.cal-bola.livre { background: #fff; }
-.cal-bola.ocupado { background: #fee2e2; border-color: #fecaca; }
-.cal-bola.fora { background: #f1f5f9; }
 .mud-paragrafo { margin: 0; color: var(--hab-texto-2); font-size: 0.9rem; line-height: 1.5; }
 .mud-paragrafo .av-link { display: inline; padding: 0; font: inherit; font-weight: 600; text-decoration: underline; }
 .mud-selo.encerrado { background: #f1f5f9; color: var(--hab-texto-3); }
+
+/* Mudança no formato das Reservas */
+.mud-card { max-width: 420px; }
+.mud-card .rv-dep-topo { align-items: flex-start; }
+.mud-card.mud-card-agendada { border-color: var(--hab-laranja); }
+.mud-card.mud-card-revogada { border-color: #fca5a5; }
+.mud-selo.revogado { background: #fee2e2; color: #b91c1c; margin-left: auto; }
+.mud-card .mud-selo.avisado { margin-left: auto; }
+.mud-dia-marcado { display: flex; flex-direction: column; gap: 0.25rem; }
+.mud-dia-marcado small { color: var(--hab-texto-3); font-size: 0.8rem; }
+.mud-acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.mud-acoes .rv-dep-btn { margin-top: 0; flex: 1; }
+.mud-motivo { margin: 0.25rem 0 0.5rem; padding: 0.7rem 0.8rem; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: var(--hab-tinta); font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
+.mud-item-acoes { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.rv-dia.mud-dia-atual { outline: 2px solid var(--hab-laranja); outline-offset: -2px; }

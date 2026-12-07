@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Truck, Loader2, Megaphone, CheckCircle2, Settings, Inbox } from 'lucide-react';
+import { Truck, Loader2, Megaphone, CheckCircle2, Settings, Inbox, Ban } from 'lucide-react';
 import Pagina from '../components/Pagina';
 import ErroCarregamento from '../components/ErroCarregamento';
 import Janela from '../components/Janela';
@@ -23,6 +23,9 @@ export default function MudancasSindico() {
   const [nomes, setNomes] = useState({});
   const [erroCarga, setErroCarga] = useState(false);
   const [anunciar, setAnunciar] = useState(null);
+  const [revogar, setRevogar] = useState(null);   // mudança sendo revogada
+  const [motivo, setMotivo] = useState('');
+  const [erroRevogar, setErroRevogar] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState(null);
 
@@ -67,6 +70,19 @@ export default function MudancasSindico() {
     carregar();
   };
 
+  const confirmarRevogacao = async () => {
+    if (motivo.trim().length < 3) { setErroRevogar('Escreva a justificativa para o morador.'); return; }
+    setSalvando(true);
+    setErroRevogar(null);
+    const { error } = await supabase.rpc('revogar_mudanca', { p_id: revogar.id, p_motivo: motivo.trim() });
+    setSalvando(false);
+    if (error) { setErroRevogar(error.message); return; }
+    setRevogar(null);
+    setMotivo('');
+    avisarMudancaOcorrencias();
+    carregar();
+  };
+
   return (
     <Pagina titulo="Mudanças" subtitulo="Próximas mudanças do condomínio">
       <div className="mud-container">
@@ -93,14 +109,43 @@ export default function MudancasSindico() {
                     ? <span className="mud-selo avisado"><CheckCircle2 size={13} /> Avisado</span>
                     : horarioEncerrado(m) ? <span className="mud-selo encerrado">Horário encerrado</span>
                     : <span className="mud-selo">Não avisado</span>}
-                  {!m.aviso_id && !horarioEncerrado(m) && (
-                    <button type="button" className="adm-btn" onClick={() => setAnunciar(m)}><Megaphone size={15} /> Avisar no mural</button>
-                  )}
+                  <div className="mud-item-acoes">
+                    {!m.aviso_id && !horarioEncerrado(m) && (
+                      <button type="button" className="adm-btn" onClick={() => setAnunciar(m)}><Megaphone size={15} /> Avisar</button>
+                    )}
+                    <button type="button" className="adm-btn adm-btn-perigo" onClick={() => { setRevogar(m); setMotivo(''); setErroRevogar(null); }}>
+                      <Ban size={15} /> Revogar
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
       </div>
+
+      {revogar && (
+        <Janela icone={Ban} tom="perigo" titulo="Revogar mudança" subtitulo="O morador é avisado e pode reagendar ou cancelar."
+          largura="pequena" bloqueada={salvando} onFechar={() => setRevogar(null)}
+          rodape={<>
+            <button type="button" className="janela-btn janela-btn-sec btn-cancelar" onClick={() => setRevogar(null)} disabled={salvando}>Voltar</button>
+            <button type="button" className="janela-btn janela-btn-perigo" onClick={confirmarRevogacao} disabled={salvando}>
+              {salvando ? <><Loader2 size={16} className="janela-girando" /> Revogando...</> : 'Revogar'}
+            </button>
+          </>}>
+          <dl className="janela-ficha">
+            <div><dt>Dia</dt><dd>{dataLonga(revogar.data)}</dd></div>
+            <div><dt>Unidade</dt><dd>Bloco {revogar.bloco} · Apto {revogar.apartamento}</dd></div>
+            <div><dt>Morador</dt><dd>{nomes[revogar.morador_id] || 'Morador'}</dd></div>
+            <div><dt>Mural</dt><dd>{revogar.aviso_id ? 'Já avisado (o aviso sai do mural)' : 'Ainda não avisado'}</dd></div>
+          </dl>
+          <div className="janela-campo">
+            <label htmlFor="mud-motivo">Justificativa para o morador</label>
+            <textarea id="mud-motivo" className="janela-input" rows={3} maxLength={500} value={motivo}
+              onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: o elevador de serviço estará em manutenção neste dia." />
+          </div>
+          {erroRevogar && <p className="janela-erro" role="alert">{erroRevogar}</p>}
+        </Janela>
+      )}
 
       {anunciar && (
         <Janela icone={Megaphone} titulo="Avisar no mural" subtitulo="Todos os moradores e funcionários recebem o aviso." largura="pequena"
