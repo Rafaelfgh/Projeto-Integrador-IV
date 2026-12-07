@@ -33,6 +33,7 @@ export default function Mudanca() {
   const [janela, setJanela] = useState(null);       // 'agendar' | 'alterar' | 'cancelar' | 'motivo'
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState(null);
+  const [erro, setErro] = useState(null);
 
   const carregar = useCallback(async () => {
     if (!cond) return;
@@ -74,8 +75,8 @@ export default function Mudanca() {
     const { error } = await supabase.rpc('cancelar_mudanca', { p_id: atual.id });
     setSalvando(false);
     setJanela(null);
-    setMensagem(error ? null : atual.status === 'revogada' ? null : 'Mudança cancelada.');
-    if (error) setMensagem(error.message);
+    setErro(error ? error.message : null);
+    setMensagem(!error && atual.status !== 'revogada' ? 'Mudança cancelada.' : null);
     carregar();
   };
 
@@ -142,6 +143,7 @@ export default function Mudanca() {
             </article>
           )}
         {mensagem && <div className="mud-ok" role="status">{mensagem}</div>}
+        {erro && <div className="adm-erro" role="alert">{erro}</div>}
       </div>
 
       {(janela === 'agendar' || janela === 'alterar') && (

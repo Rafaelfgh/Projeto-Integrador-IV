@@ -113,9 +113,11 @@ export default function MudancasSindico() {
                     {!m.aviso_id && !horarioEncerrado(m) && (
                       <button type="button" className="adm-btn" onClick={() => setAnunciar(m)}><Megaphone size={15} /> Avisar</button>
                     )}
-                    <button type="button" className="adm-btn adm-btn-perigo" onClick={() => { setRevogar(m); setMotivo(''); setErroRevogar(null); }}>
-                      <Ban size={15} /> Revogar
-                    </button>
+                    {!horarioEncerrado(m) && (
+                      <button type="button" className="adm-btn adm-btn-perigo" onClick={() => { setRevogar(m); setMotivo(''); setErroRevogar(null); }}>
+                        <Ban size={15} /> Revogar
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}
