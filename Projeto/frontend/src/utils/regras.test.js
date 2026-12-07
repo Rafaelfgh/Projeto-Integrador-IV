@@ -16,6 +16,7 @@ import { ordenarAvisos } from './avisos';
 import { telaInicial } from './inicio';
 import { validarEnquete, percentuais, saidaDoMural } from './enquetes';
 import { textoHorario, diaPermitido, DIAS_MUDANCA } from './mudancas';
+import { cpfValido, validarConvidados, textoVencimento } from './convidados';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -301,5 +302,26 @@ describe('mudanças', () => {
   });
   it('os 7 dias da semana para a configuração', () => {
     expect(DIAS_MUDANCA.map(d => d.valor)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('convidados', () => {
+  it('CPF com 11 números (com ou sem pontuação)', () => {
+    expect(cpfValido('123.456.789-09')).toBe(true);
+    expect(cpfValido('1234567890')).toBe(false);
+  });
+  it('lista: pelo menos um, nome e CPF de cada, até 50', () => {
+    expect(validarConvidados([{ nome: 'Ana Souza', cpf: '123.456.789-09' }])).toBeNull();
+    expect(validarConvidados([])).toMatch(/pelo menos um/);
+    expect(validarConvidados([{ nome: ' ', cpf: '12345678909' }])).toMatch(/nome/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '123' }])).toMatch(/CPF de Ana/);
+    expect(validarConvidados(Array.from({ length: 51 }, (_, i) => ({ nome: `C ${i}`, cpf: '12345678909' })))).toMatch(/50/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '12345678909' }], 50)).toMatch(/50/); // já tem 50 na liberação
+  });
+  it('vencimento em texto', () => {
+    const agora = new Date('2026-12-07T15:00:00');
+    expect(textoVencimento('2026-12-07T18:30:00', agora)).toBe('vale até hoje às 18:30');
+    expect(textoVencimento('2026-12-08T14:30:00', agora)).toBe('vale até amanhã às 14:30');
+    expect(textoVencimento('2026-12-07T14:00:00', agora)).toBe('vencida');
   });
 });
