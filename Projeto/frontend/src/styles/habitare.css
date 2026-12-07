@@ -1133,3 +1133,24 @@ button.placa { font: inherit; text-align: left; padding: 0; color: inherit; widt
 .mud-motivo { margin: 0.25rem 0 0.5rem; padding: 0.7rem 0.8rem; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; color: var(--hab-tinta); font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
 .mud-item-acoes { display: flex; gap: 0.4rem; justify-content: flex-end; }
 .rv-dia.mud-dia-atual { outline: 2px solid var(--hab-laranja); outline-offset: -2px; }
+
+/* ── Convidados liberados ── */
+.conv-nova { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.6rem 1rem; }
+.conv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem; }
+.conv-card { display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem; background: var(--hab-placa, #fff); border: 1px solid var(--hab-linha, #e2e8f0); border-radius: var(--hab-raio, 14px); }
+.conv-card-antiga { opacity: 0.7; }
+.conv-card-topo { display: flex; align-items: flex-start; gap: 0.6rem; }
+.conv-card-textos { flex: 1; min-width: 0; }
+.conv-card-textos h3 { margin: 0; font-size: 0.95rem; color: var(--hab-tinta); }
+.conv-card-textos p { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--hab-texto-3); }
+.conv-expandir { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: var(--hab-texto-2); font: inherit; font-size: 0.78rem; padding: 0.3rem 0.5rem; cursor: pointer; }
+.conv-nomes { margin: 0; padding-left: 1.1rem; color: var(--hab-texto-2); font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.conv-secao { margin: 0.5rem 0 0.5rem; font-size: 0.85rem; color: var(--hab-texto-3); text-transform: uppercase; letter-spacing: 0.05em; }
+.conv-linhas { display: flex; flex-direction: column; gap: 0.5rem; }
+.conv-linha { display: grid; grid-template-columns: 1fr 150px auto; gap: 0.4rem; align-items: center; }
+.conv-linha .enq-remover { grid-column: 3; }
+.conv-lista-portaria { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.conv-lista-portaria li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 10px; }
+.conv-lista-portaria span { color: var(--hab-texto-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.conv-atualizar { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: var(--hab-texto-2); font: inherit; font-size: 0.82rem; cursor: pointer; }
+@media (max-width: 640px) { .conv-linha { grid-template-columns: 1fr auto; } .conv-linha .conv-cpf { grid-column: 1; } .conv-linha .enq-remover { grid-row: 1 / span 2; grid-column: 2; } }

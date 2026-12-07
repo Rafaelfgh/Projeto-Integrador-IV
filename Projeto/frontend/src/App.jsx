@@ -18,6 +18,8 @@ const Administracao = lazy(() => import('./pages/Administracao'));
 const Mudanca = lazy(() => import('./pages/Mudanca'));
 const MudancasSindico = lazy(() => import('./pages/MudancasSindico'));
 const ConfigMudancas = lazy(() => import('./pages/ConfigMudancas'));
+const ConvidadosMorador = lazy(() => import('./pages/ConvidadosMorador'));
+const ConvidadosPortaria = lazy(() => import('./pages/ConvidadosPortaria'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -72,12 +74,14 @@ function App() {
           </Route>
           <Route element={<ProtectedRoute allowedRoles={['FUNCIONARIO', 'SINDICO', 'MASTER']} />}>
             <Route path="/encomendas" element={<Encomendas key="livro" modo="livro" />} />
+            <Route path="/portaria/convidados" element={<ConvidadosPortaria />} />
           </Route>
 
           {/* Reservas de dependências: morador e síndico */}
           <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/reservas" element={<Reservas />} />
             <Route path="/mudanca" element={<Mudanca />} />
+            <Route path="/convidados" element={<ConvidadosMorador />} />
           </Route>
           
           {/* Painel de Manutenção/Funcionário */}

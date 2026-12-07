@@ -161,6 +161,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
                 {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {navItem('/portaria/convidados', Users, 'Convidados liberados')}
                 {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
                 {administracao}
               </nav>
@@ -188,6 +189,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {!gestor && navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
                 {!gestor && navItem('/reservas', CalendarDays, 'Reservas')}
                 {moraNoPredio && navItem('/mudanca', Truck, 'Mudança', null, mudancaRevogada)}
+                {moraNoPredio && navItem('/convidados', UserPlus, 'Convidados')}
                 {moraNoPredio && navItem('/minhas-encomendas', Package, 'Minhas Encomendas', null, encomendas)}
                 {visualContext === 'SINDICO' && navItem('/recados', Mail, 'Recados', null, recados.total)}
               </nav>
@@ -211,6 +213,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
               <p className="nav-section-title">Operações</p>
               <nav className="nav-list">
                 {ehPorteiro && navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {ehPorteiro && navItem('/portaria/convidados', Users, 'Convidados liberados')}
                 {navItem('/painel-funcionario', PenTool, 'Minhas Tarefas Técnicas')}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/avisos', Megaphone, 'Mural de Avisos')}
@@ -248,6 +251,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                   )}
                 </a>
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {navItem('/portaria/convidados', Users, 'Convidados liberados')}
                 {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
                 {administracao}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
