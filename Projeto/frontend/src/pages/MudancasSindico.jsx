@@ -158,7 +158,7 @@ export default function MudancasSindico() {
               {salvando ? <><Loader2 size={16} className="janela-girando" /> Publicando...</> : 'Publicar no mural'}
             </button>
           </>}>
-          <p className="janela-texto">«{textoAviso(anunciar)}»</p>
+          <p className="janela-texto">{textoAviso(anunciar)}</p>
           <p className="janela-ajuda">O aviso não diz o apartamento e sai do mural no fim do dia da mudança. Se o morador cancelar, ele sai na hora.</p>
         </Janela>
       )}

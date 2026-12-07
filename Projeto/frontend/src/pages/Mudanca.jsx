@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../backend/supabaseClient';
 import { isoLocal, dataLonga, dataCurta, DIAS_SEMANA } from '../utils/dependencias';
 import { textoHorario, DIAS_ANTECEDENCIA_MAX } from '../utils/mudancas';
+import { avisarMudancaOcorrencias } from '../hooks/useContadoresGestao';
 
 const padrao = (t) => String(t ?? '').trim().toUpperCase(); // mesmo padrão do banco
 
@@ -67,6 +68,7 @@ export default function Mudanca() {
     setJanela(null);
     setMensagem(janela === 'alterar' ? 'Dia alterado. O síndico foi avisado.' : 'Mudança agendada. O síndico foi avisado.');
     carregar();
+    avisarMudancaOcorrencias(); // atualiza a bolinha do menu
     return null;
   };
 
@@ -78,6 +80,7 @@ export default function Mudanca() {
     setErro(error ? error.message : null);
     setMensagem(!error && atual.status !== 'revogada' ? 'Mudança cancelada.' : null);
     carregar();
+    avisarMudancaOcorrencias();
   };
 
   const horario = config ? textoHorario(config.inicio, config.fim) : '';

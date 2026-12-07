@@ -38,6 +38,20 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
     return () => window.removeEventListener(EVENTO_CONTADORES, contar);
   }, [moraNoPredio, currentUser?.condominio_id, currentUser?.bloco, currentUser?.apartamento]);
 
+  // Mudança do meu apartamento revogada pela administração e ainda não resolvida (bolinha em "Mudança")
+  const [mudancaRevogada, setMudancaRevogada] = useState(0);
+  useEffect(() => {
+    if (!moraNoPredio || currentUser?.profissional) return undefined;
+    const padrao = (t) => String(t ?? '').trim().toUpperCase();
+    const contar = () => supabase.from('mudancas').select('id', { count: 'exact', head: true })
+      .eq('condominio_id', currentUser.condominio_id).eq('status', 'revogada').is('dispensada_em', null)
+      .eq('bloco', padrao(currentUser.bloco)).eq('apartamento', padrao(currentUser.apartamento))
+      .then(({ count }) => setMudancaRevogada(count || 0));
+    contar();
+    window.addEventListener(EVENTO_CONTADORES, contar);
+    return () => window.removeEventListener(EVENTO_CONTADORES, contar);
+  }, [moraNoPredio, currentUser?.profissional, currentUser?.condominio_id, currentUser?.bloco, currentUser?.apartamento]);
+
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -82,8 +96,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   // (mesmo as que também aparecem na barra de baixo, como Recados e Moradores)
   const somaN = (...ns) => ns.reduce((t, n) => t + (Number(n) || 0), 0);
   const PENDENTES_NO_MENU = {
-    MORADOR: encomendas,
-    SINDICO: somaN(encomendas, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
+    MORADOR: somaN(encomendas, mudancaRevogada),
+    SINDICO: somaN(encomendas, mudancaRevogada, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
     MASTER: somaN(contadores.moradores_pendentes, recados.total, contadores.analise, contadores.pessoais, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
     FUNCIONARIO: recados.total,
   };
@@ -173,7 +187,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                 {visualContext === 'SINDICO' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
                 {!gestor && navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
                 {!gestor && navItem('/reservas', CalendarDays, 'Reservas')}
-                {moraNoPredio && navItem('/mudanca', Truck, 'Mudança')}
+                {moraNoPredio && navItem('/mudanca', Truck, 'Mudança', null, mudancaRevogada)}
                 {moraNoPredio && navItem('/minhas-encomendas', Package, 'Minhas Encomendas', null, encomendas)}
                 {visualContext === 'SINDICO' && navItem('/recados', Mail, 'Recados', null, recados.total)}
               </nav>
