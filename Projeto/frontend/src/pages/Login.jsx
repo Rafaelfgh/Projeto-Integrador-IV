@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, User, Building, Loader2, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -115,6 +115,18 @@ const Login = () => {
   // No app: se a pessoa fechar a aba do Chrome sem entrar, o botão volta ao normal
   useEffect(() => aoFecharNavegador(() => setLoadingGoogle(false)), []);
 
+  // A parte do formulário rola sozinha: ao abrir a tela ela começa sempre do topo
+  // (o navegador às vezes guarda a posição de antes, ao recarregar ou voltar)
+  const painelRef = useRef(null);
+  useLayoutEffect(() => {
+    const painel = painelRef.current;
+    if (!painel) return undefined;
+    painel.scrollTop = 0;
+    const aoMostrar = (e) => { if (e.persisted) painel.scrollTop = 0; };
+    window.addEventListener('pageshow', aoMostrar);
+    return () => window.removeEventListener('pageshow', aoMostrar);
+  }, []);
+
   // Login com Google demorando demais: cancela e deixa tentar de novo (a volta do Google,
   // se ainda chegar, continua funcionando normalmente)
   useEffect(() => {
@@ -212,7 +224,7 @@ const Login = () => {
       </div>
 
       {/* Right Column (Form Area) */}
-      <div className="login-right-panel">
+      <div className="login-right-panel" ref={painelRef}>
         <div className={`login-form-wrapper${animarLogo ? ' login-form-intro' : ''}`}>
           <div className="login-header">
             <h1 className="login-title">Bem-vindo<span className="login-ponto">.</span></h1>

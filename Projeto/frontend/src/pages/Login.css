@@ -6,10 +6,24 @@
   min-height: 100vh;
 }
 
+/* Computador: a tela não rola inteira. A parte da logo fica parada e só a parte do
+   formulário rola, sempre com a mesma margem em cima e embaixo do cartão. */
 @media (min-width: 768px) {
   .login-page {
     flex-direction: row;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
+  .login-page .login-right-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: flex-start;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  /* margin auto centraliza quando cabe e, quando não cabe, começa do topo com a margem */
+  .login-right-panel > .login-form-wrapper { margin: auto 0; }
 }
 
 /* Painel Esquerdo (Logo) */
@@ -145,8 +159,9 @@
 }
 
 @media (min-width: 1024px) {
-  .login-right-panel {
-    padding: 4rem;
+  .login-page .login-right-panel {
+    padding-left: 4rem;
+    padding-right: 4rem;
   }
 }
 
