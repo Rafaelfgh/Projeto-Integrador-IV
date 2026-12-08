@@ -4,6 +4,8 @@ import { Bell, Check, Trash2, Loader2 } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuth } from '../contexts/AuthContext';
 import { destinoDaNotificacao } from '../utils/destinoNotificacao';
+import SeletorCondominio from './SeletorCondominio';
+import { condominioDaNotificacao } from '../utils/gestor';
 import '../pages/Dashboard.css';
 
 const formatRelativeTime = (dateString) => {
@@ -21,7 +23,7 @@ const formatRelativeTime = (dateString) => {
 const NotificationMenu = () => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
-  const { currentUser } = useAuth();
+  const { currentUser, trocarCondominio } = useAuth();
   const navigate = useNavigate();
 
   // Clique: marca como lida e leva direto ao que a notificação fala (já abrindo o item)
@@ -30,10 +32,15 @@ const NotificationMenu = () => {
     const destino = await destinoDaNotificacao(notif, currentUser?.role);
     if (!destino) return;
     setNotificationsOpen(false);
-    navigate(destino);
+    // Gestor de condomínios: aviso de outro condomínio dele abre já naquele condomínio
+    const outro = condominioDaNotificacao(currentUser, notif);
+    if (outro) trocarCondominio(outro, destino);
+    else navigate(destino);
   };
 
   return (
+    <>
+    <SeletorCondominio />
     <div className="notification-wrapper">
       <button 
         className="notification-btn" 
@@ -106,6 +113,7 @@ const NotificationMenu = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 

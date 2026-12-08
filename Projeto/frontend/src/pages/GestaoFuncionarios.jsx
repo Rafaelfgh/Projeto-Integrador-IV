@@ -9,8 +9,10 @@ import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
 import Janela from '../components/Janela';
 import AvatarUsuario from '../components/AvatarUsuario';
+import AbasAdministracao from '../components/AbasAdministracao';
 import { useAuth } from '../contexts/AuthContext';
 import { useCategorias } from '../hooks/useCategorias';
+import { especialidadesEscolhiveis } from '../utils/categorias';
 import { useUrlFoto } from '../hooks/useUrlFoto';
 import { supabase } from '../backend/supabaseClient';
 import { esquecerFoto } from '../services/fotoFuncionario';
@@ -20,7 +22,7 @@ import './Dashboard.css';
 import './GestaoFuncionarios.css';
 
 // Gestão de funcionários (síndico e master): cadastrar com foto 3x4, especialidades,
-// ficha com foto e remover (só o master). A foto é gravada pela Edge Function:
+// ficha com foto e remover (Master e síndico). A foto é gravada pela Edge Function:
 // o funcionário não consegue trocá-la.
 
 const COR_FUNCIONARIO = '#121417'; // preto de placa (identidade única, sem cor por perfil)
@@ -96,7 +98,8 @@ const GestaoFuncionarios = () => {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { categorias, rotulo } = useCategorias();
-  const ehMaster = currentUser?.role === 'MASTER';
+  // Master e síndico (morador ou gestor de condomínios) cadastram e removem funcionários
+  const podeAdministrar = currentUser?.role === 'MASTER' || currentUser?.role === 'SINDICO';
   const condominioId = currentUser?.condominio_id;
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -167,6 +170,7 @@ const GestaoFuncionarios = () => {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
         body: {
           acao: 'criar',
+          condominio_id: condominioId,
           nome: form.nome,
           email: form.email,
           especialidades: form.especialidades,
@@ -239,7 +243,7 @@ const GestaoFuncionarios = () => {
     setOcupado(true);
     try {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
-        body: { acao: 'foto', funcionario_id: funcionario.id, foto: dataUrl },
+        body: { acao: 'foto', condominio_id: condominioId, funcionario_id: funcionario.id, foto: dataUrl },
       });
       if (error || data?.error) throw new Error(await erroDaFuncao(error, data));
       esquecerFoto(data.foto);
@@ -259,7 +263,7 @@ const GestaoFuncionarios = () => {
     setOcupado(true);
     try {
       const { data, error } = await supabase.functions.invoke('gerenciar-funcionario', {
-        body: { acao: 'remover', funcionario_id: remover.id },
+        body: { acao: 'remover', condominio_id: condominioId, funcionario_id: remover.id },
       });
       if (error || data?.error) throw new Error(await erroDaFuncao(error, data));
       setFuncionarios(prev => prev.filter(f => f.id !== remover.id));
@@ -298,6 +302,7 @@ const GestaoFuncionarios = () => {
         <ContextBanner />
 
         <div className="dashboard-content-scroll">
+          <AbasAdministracao ativa="funcionarios" />
           <div className="gf-container">
             <div className="gf-barra">
               <div className="gf-busca">
@@ -309,7 +314,7 @@ const GestaoFuncionarios = () => {
                   onChange={(e) => setBusca(e.target.value)}
                 />
               </div>
-              {ehMaster && (
+              {podeAdministrar && (
                 <button className="gf-btn-pri" onClick={abrirCadastro}>
                   <UserPlus size={16} /> Cadastrar funcionário
                 </button>
@@ -350,7 +355,7 @@ const GestaoFuncionarios = () => {
                         title={f.porteiro ? 'Tirar da portaria' : 'Tornar porteiro: registra encomendas'}>
                         <Package size={14} /> {f.porteiro ? 'Tirar da portaria' : 'Tornar porteiro'}
                       </button>
-                      {ehMaster && (
+                      {podeAdministrar && (
                         <button type="button" className="gf-acao gf-acao-perigo" onClick={() => setRemover(f)}><Trash2 size={14} /> Remover</button>
                       )}
                     </div>
@@ -417,7 +422,7 @@ const GestaoFuncionarios = () => {
           <div className="janela-campo">
             <span className="janela-rotulo">Especialidades <span>(recebe as ocorrências dessas categorias)</span></span>
             <div className="esp-grid">
-              {categorias.map(c => {
+              {especialidadesEscolhiveis(categorias).map(c => {
                 const ativo = form.especialidades.includes(c.slug);
                 return (
                   <button
@@ -453,9 +458,9 @@ const GestaoFuncionarios = () => {
             </button>
           </>}
         >
-          <p className="janela-texto">O funcionário é notificado das novas ocorrências dessas categorias e as vê no painel dele.</p>
+          <p className="janela-texto">O funcionário é notificado das novas ocorrências dessas categorias e as vê no painel dele. As da categoria Geral vão para todos os funcionários.</p>
           <div className="esp-grid">
-            {categorias.map(c => {
+            {especialidadesEscolhiveis(categorias).map(c => {
               const ativo = espEdit.selecionadas.includes(c.slug);
               return (
                 <button

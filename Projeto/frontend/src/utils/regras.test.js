@@ -1,4 +1,5 @@
 // Testes das regras do Habitare que não dependem de tela nem de banco.
+import { normalizarUsuario, usuarioValido, escolherCondominio, rotaDaContagem, condominioDaNotificacao, documentoGestorValido, documentoParaExibir } from './gestor';
 // Rodar: npm test (também roda sozinho no GitHub a cada push — ver .github/workflows/ci.yml)
 import { describe, it, expect } from 'vitest';
 import { apartamentoDe, apartamentoEscolhido, partesDoApartamento, rotuloBloco, descreverUnidade, resumoBloco, VAZIO_UNIDADE } from './unidades';
@@ -9,6 +10,13 @@ import { mascaraCPF, mascaraTelefone, mascaraEmail, mascaraBloco, emailValido, c
 import { separarLocal, placaDaOcorrencia } from './placa';
 import { resumoDias, horaCurta } from './dependencias';
 import { passaFiltroData, anosDe, FILTRO_DATA_VAZIO } from '../components/FiltroData';
+import { urgentesPrimeiro } from './statusOcorrencia';
+import { CATEGORIA_GERAL, categoriasParaEscolher, especialidadesEscolhiveis, categoriasQueAtende } from './categorias';
+import { ordenarAvisos } from './avisos';
+import { telaInicial } from './inicio';
+import { validarEnquete, percentuais, saidaDoMural } from './enquetes';
+import { textoHorario, diaPermitido, DIAS_MUDANCA } from './mudancas';
+import { cpfValido, validarConvidados, textoVencimento } from './convidados';
 
 describe('unidades (Bloco → Andar → Apartamento)', () => {
   it('monta o número do apartamento: andar + 2 dígitos', () => {
@@ -121,5 +129,203 @@ describe('dependências e reservas', () => {
   });
   it('mostra a hora sem os segundos', () => {
     expect(horaCurta('08:00:00')).toBe('08:00');
+  });
+});
+
+describe('ocorrência urgente', () => {
+  it('coloca as urgentes primeiro sem bagunçar a ordem dentro de cada grupo', () => {
+    const lista = [{ id: 1 }, { id: 2, urgente: true }, { id: 3 }, { id: 4, urgente: true }];
+    expect(urgentesPrimeiro(lista).map(o => o.id)).toEqual([2, 4, 1, 3]);
+  });
+  it('lista vazia continua vazia', () => {
+    expect(urgentesPrimeiro([])).toEqual([]);
+  });
+});
+
+describe('@ do gestor de condomínios', () => {
+  it('normaliza: minúsculas, sem @, espaços e acentos', () => {
+    expect(normalizarUsuario(' @Carlos.Síndico ')).toBe('carlos.sindico');
+  });
+  it('tira caracteres fora de [a-z0-9._] e corta em 30', () => {
+    expect(normalizarUsuario('a-b c!d')).toBe('abcd');
+    expect(normalizarUsuario('x'.repeat(40))).toHaveLength(30);
+  });
+  it('valida o @ como o banco', () => {
+    expect(usuarioValido('ab')).toBe(false);
+    expect(usuarioValido('carlos_s.2')).toBe(true);
+    expect(usuarioValido('carlos-s')).toBe(false);
+  });
+});
+
+describe('condomínio aberto pelo gestor', () => {
+  const lista = [{ id: 4 }, { id: 12 }];
+  it('mantém o escolhido no aparelho se ele ainda estiver na lista', () => {
+    expect(escolherCondominio(lista, 12)).toBe(12);
+  });
+  it('volta para o primeiro se o salvo não estiver mais na lista', () => {
+    expect(escolherCondominio(lista, 99)).toBe(4);
+    expect(escolherCondominio(lista, null)).toBe(4);
+  });
+  it('sem condomínios, nenhum', () => {
+    expect(escolherCondominio([], 4)).toBeNull();
+  });
+});
+
+describe('Central do gestor: para onde cada número leva', () => {
+  it('cada contagem abre a sua tela', () => {
+    expect(rotaDaContagem('analise')).toBe('/ocorrencias-analise');
+    expect(rotaDaContagem('pessoais')).toBe('/ocorrencias-pessoais');
+    expect(rotaDaContagem('abertas_paradas')).toBe('/abertas-prolongadas');
+    expect(rotaDaContagem('andamento_parados')).toBe('/andamento-prolongado');
+    expect(rotaDaContagem('urgentes')).toBe('/painel');
+  });
+  it('chave desconhecida vai para o painel', () => {
+    expect(rotaDaContagem('outra')).toBe('/painel');
+  });
+});
+
+describe('gestor abre notificação de outro condomínio', () => {
+  const gestor = { profissional: true, condominio_id: 4, condominios: [{ id: 4 }, { id: 12 }] };
+  it('troca para o condomínio da notificação quando é outro dele', () => {
+    expect(condominioDaNotificacao(gestor, { condominio_id: 12 })).toBe(12);
+  });
+  it('não troca se já está aberto, se não é dele ou se não é gestor', () => {
+    expect(condominioDaNotificacao(gestor, { condominio_id: 4 })).toBeNull();
+    expect(condominioDaNotificacao(gestor, { condominio_id: 99 })).toBeNull();
+    expect(condominioDaNotificacao({ ...gestor, profissional: false }, { condominio_id: 12 })).toBeNull();
+    expect(condominioDaNotificacao(gestor, { condominio_id: null })).toBeNull();
+  });
+});
+
+describe('CPF ou CNPJ do gestor', () => {
+  it('CPF precisa de 11 números e CNPJ de 14 (com ou sem pontuação)', () => {
+    expect(documentoGestorValido('CPF', '123.456.789-09')).toBe(true);
+    expect(documentoGestorValido('CPF', '123.456.789')).toBe(false);
+    expect(documentoGestorValido('CNPJ', '11.222.333/0001-81')).toBe(true);
+    expect(documentoGestorValido('CNPJ', '123.456.789-09')).toBe(false);
+    expect(documentoGestorValido('', '12345678909')).toBe(false);
+  });
+  it('mostra com a máscara; o CPF pode sair escondido no meio', () => {
+    expect(documentoParaExibir('CNPJ', '11222333000181')).toBe('CNPJ 11.222.333/0001-81');
+    expect(documentoParaExibir('CPF', '12345678909')).toBe('CPF 123.456.789-09');
+    expect(documentoParaExibir('CPF', '12345678909', { ocultar: true })).toBe('CPF ***.456.789-**');
+    expect(documentoParaExibir('CPF', null)).toBe('');
+  });
+});
+
+describe('categoria Geral', () => {
+  const lista = [
+    { slug: 'hidraulica', ativo: true }, { slug: 'areas_comuns', ativo: true },
+    { slug: 'geral', ativo: false }, { slug: 'garagem', ativo: true },
+  ];
+  it('na hora de escolher, Geral entra e Áreas Comuns sai', () => {
+    expect(categoriasParaEscolher(lista).map(c => c.slug)).toEqual(['hidraulica', 'geral', 'garagem']);
+  });
+  it('Geral não é especialidade: todo funcionário já atende', () => {
+    expect(especialidadesEscolhiveis(categoriasParaEscolher(lista)).map(c => c.slug)).toEqual(['hidraulica', 'garagem']);
+  });
+  it('o funcionário atende a Geral, mesmo sem especialidade', () => {
+    expect(categoriasQueAtende([])).toEqual([CATEGORIA_GERAL]);
+    expect(categoriasQueAtende(['hidraulica', 'geral'])).toEqual(['hidraulica', 'geral']);
+  });
+});
+
+describe('avisos fixados', () => {
+  it('fixados no topo (o fixado mais recente primeiro); o resto na ordem que veio', () => {
+    const lista = [
+      { id: 1, fixado_em: null },
+      { id: 2, fixado_em: '2026-12-01T10:00:00Z' },
+      { id: 3, fixado_em: null },
+      { id: 4, fixado_em: '2026-12-02T10:00:00Z' },
+    ];
+    expect(ordenarAvisos(lista).map(a => a.id)).toEqual([4, 2, 1, 3]);
+  });
+  it('não altera a lista original', () => {
+    const lista = [{ id: 1, fixado_em: null }, { id: 2, fixado_em: '2026-12-01T10:00:00Z' }];
+    ordenarAvisos(lista);
+    expect(lista.map(a => a.id)).toEqual([1, 2]);
+  });
+});
+
+describe('primeira tela depois do login', () => {
+  it('síndico e gestor de condomínios começam na Visão Geral', () => {
+    expect(telaInicial({ role: 'SINDICO' })).toBe('/dashboard');
+    expect(telaInicial({ role: 'SINDICO', profissional: true })).toBe('/dashboard');
+  });
+  it('os outros perfis continuam como antes', () => {
+    expect(telaInicial({ role: 'MASTER' })).toBe('/painel-master');
+    expect(telaInicial({ role: 'FUNCIONARIO' })).toBe('/painel-funcionario');
+    expect(telaInicial({ role: 'DEV' })).toBe('/painel-dev');
+    expect(telaInicial({ role: 'MORADOR' })).toBe('/avisos');
+    expect(telaInicial(null)).toBe('/avisos');
+  });
+});
+
+describe('enquetes', () => {
+  const agora = new Date('2026-12-03T12:00:00Z');
+  const amanha = '2026-12-04T12:00:00Z';
+  it('aceita pergunta com 2 a 6 opções diferentes e prazo futuro', () => {
+    expect(validarEnquete({ titulo: 'Melhor dia?', opcoes: ['Sábado', 'Domingo'], votacaoAte: amanha }, agora)).toBeNull();
+  });
+  it('recusa pergunta vazia, poucas/muitas opções, repetidas e prazo passado', () => {
+    expect(validarEnquete({ titulo: ' ', opcoes: ['A', 'B'], votacaoAte: amanha }, agora)).toMatch(/pergunta/i);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['A', ' '], votacaoAte: amanha }, agora)).toMatch(/2 a 6/);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['1', '2', '3', '4', '5', '6', '7'], votacaoAte: amanha }, agora)).toMatch(/2 a 6/);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['Sim', ' sim '], votacaoAte: amanha }, agora)).toMatch(/repetid/i);
+    expect(validarEnquete({ titulo: 'P', opcoes: ['A', 'B'], votacaoAte: '2026-12-02T12:00:00Z' }, agora)).toMatch(/futura/i);
+  });
+  it('porcentagens inteiras que somam 100', () => {
+    expect(percentuais([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(percentuais([2, 0])).toEqual([100, 0]);
+    expect(percentuais([0, 0])).toEqual([0, 0]);
+  });
+  it('fica no mural 7 dias depois da votação', () => {
+    expect(saidaDoMural(amanha).toISOString()).toBe('2026-12-11T12:00:00.000Z');
+  });
+});
+
+describe('mudanças', () => {
+  const config = { dias_semana: [1, 2, 3, 4, 5, 6], inicio: '08:00:00', fim: '17:30:00' };
+  it('horário em texto curto', () => {
+    expect(textoHorario('08:00:00', '17:00:00')).toBe('das 8h às 17h');
+    expect(textoHorario('08:30:00', '17:30:00')).toBe('das 8h30 às 17h30');
+  });
+  it('dia permitido: dia da semana configurado, de amanhã até 60 dias', () => {
+    const hoje = '2026-12-04'; // sexta
+    expect(diaPermitido('2026-12-05', config, hoje)).toBe(true);   // sábado
+    expect(diaPermitido('2026-12-06', config, hoje)).toBe(false);  // domingo
+    expect(diaPermitido('2026-12-04', config, hoje)).toBe(false);  // hoje
+    expect(diaPermitido('2026-12-03', config, hoje)).toBe(false);  // passado
+    expect(diaPermitido('2027-02-02', config, hoje)).toBe(true);   // 60 dias
+    expect(diaPermitido('2027-02-03', config, hoje)).toBe(false);  // 61 dias
+    expect(diaPermitido('2026-12-05', null, hoje)).toBe(false);    // sem configuração
+  });
+  it('os 7 dias da semana para a configuração', () => {
+    expect(DIAS_MUDANCA.map(d => d.valor)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('convidados', () => {
+  it('CPF com 11 números (com ou sem pontuação) e dígitos verificadores certos', () => {
+    expect(cpfValido('123.456.789-09')).toBe(true);
+    expect(cpfValido('529.982.247-25')).toBe(true);
+    expect(cpfValido('1234567890')).toBe(false);
+    expect(cpfValido('123.456.789-00')).toBe(false); // dígito errado
+    expect(cpfValido('111.111.111-11')).toBe(false); // todos iguais
+  });
+  it('lista: pelo menos um, nome e CPF de cada, até 50', () => {
+    expect(validarConvidados([{ nome: 'Ana Souza', cpf: '123.456.789-09' }])).toBeNull();
+    expect(validarConvidados([])).toMatch(/pelo menos um/);
+    expect(validarConvidados([{ nome: ' ', cpf: '12345678909' }])).toMatch(/nome/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '123' }])).toMatch(/CPF de Ana/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '123.456.789-00' }])).toMatch(/CPF de Ana/);
+    expect(validarConvidados(Array.from({ length: 51 }, (_, i) => ({ nome: `C ${i}`, cpf: '12345678909' })))).toMatch(/50/);
+    expect(validarConvidados([{ nome: 'Ana', cpf: '12345678909' }], 50)).toMatch(/50/); // já tem 50 na liberação
+  });
+  it('vencimento em texto', () => {
+    const agora = new Date('2026-12-07T15:00:00');
+    expect(textoVencimento('2026-12-07T18:30:00', agora)).toBe('vale até hoje às 18:30');
+    expect(textoVencimento('2026-12-08T14:30:00', agora)).toBe('vale até amanhã às 14:30');
+    expect(textoVencimento('2026-12-07T14:00:00', agora)).toBe('vencida');
   });
 });

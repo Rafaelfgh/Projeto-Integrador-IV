@@ -6,7 +6,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
   // android/ guarda uma cópia já compilada do site (gerada pelo Capacitor)
-  globalIgnores(['dist', 'android', 'coverage']),
+  globalIgnores(['dist', 'android', 'coverage', '.vercel']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

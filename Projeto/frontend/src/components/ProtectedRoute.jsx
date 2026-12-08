@@ -1,14 +1,9 @@
 import React from 'react';
-import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import GestorSemCondominio from '../pages/GestorSemCondominio';
+import { telaInicial } from '../utils/inicio';
 
-const INICIO_POR_PAPEL = {
-  DEV: '/painel-dev',
-  MASTER: '/painel-master',
-  SINDICO: '/painel',
-  FUNCIONARIO: '/painel-funcionario',
-  MORADOR: '/avisos',
-};
 
 // Texto da tela de espera/bloqueio conforme papel e situação
 const mensagemBloqueio = (usuario) => {
@@ -38,9 +33,12 @@ const mensagemBloqueio = (usuario) => {
   };
 };
 
-const ProtectedRoute = ({ allowedRoles }) => {
+// exigeMorador: telas de quem mora no prédio (nova ocorrência, reservas…) — o gestor de condomínios não entra
+// exigeGestor: telas só do gestor de condomínios (a Central)
+const ProtectedRoute = ({ allowedRoles, exigeMorador = false, exigeGestor = false }) => {
   const { currentUser, logout, sessaoPronta } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
@@ -83,13 +81,23 @@ const ProtectedRoute = ({ allowedRoles }) => {
     );
   }
 
+  // Gestor de condomínios: sem condomínio, espera ser nomeado (o Perfil continua aberto);
+  // telas de morador não existem para ele
+  if (currentUser.profissional) {
+    if (!currentUser.condominio_id && pathname !== '/perfil') return <GestorSemCondominio />;
+    if (exigeMorador || (allowedRoles && !allowedRoles.includes('SINDICO'))) return <Navigate to={telaInicial(currentUser)} replace />;
+    return <Outlet />;
+  }
+
+  if (exigeGestor) return <Navigate to={telaInicial(currentUser)} replace />;
+
   // Master vê as telas do condomínio (inclusive "ver como"), mas não as da equipe Dev
   if (currentUser.role === 'MASTER' && !allowedRoles?.includes('DEV')) {
     return <Outlet />;
   }
 
   if (allowedRoles && !allowedRoles.includes(currentUser.role)) {
-    return <Navigate to={INICIO_POR_PAPEL[currentUser.role] || '/avisos'} replace />;
+    return <Navigate to={telaInicial(currentUser)} replace />;
   }
 
   return <Outlet />;

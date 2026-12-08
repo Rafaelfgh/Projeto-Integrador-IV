@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { STATUS_COR, classeStatus } from '../utils/statusOcorrencia';
+import { STATUS_COR, classeStatus, urgentesPrimeiro } from '../utils/statusOcorrencia';
+import { EtiquetaUrgente } from '../components/EtiquetaUrgente';
 import { FaixaStatus, Pictograma } from '../components/Placa';
 import { placaDaOcorrencia } from '../utils/placa';
 import FiltroData, { FILTRO_DATA_VAZIO, temFiltroData, passaFiltroData, anosDe } from '../components/FiltroData';
@@ -30,6 +31,7 @@ const CATEGORIA_LABEL = {
   'jardinagem':   'Jardinagem',
   'seguranca':    'Segurança',
   'areas_comuns': 'Áreas Comuns',
+  'geral':        'Geral',
   'estrutural':   'Estrutural',
   'barulho':      'Barulho/Perturbação',
   'garagem':      'Garagem/Estacionamento',
@@ -255,6 +257,7 @@ const RegistrosRecentes = ({ ocorrencias, reclamacoes, onGerenciar, onAbrirRecla
                   <div className="sd-texto">
                     <span className="sd-nome-linha">
                       <span className="sd-nome" title={o.title}>{o.title}</span>
+                      {o.urgente && <EtiquetaUrgente />}
                       {o.pessoal && <span className="sd-tag">Pessoal</span>}
                     </span>
                     <span className="sd-detalhe" title={`${o.local} · ${o.categoryLabel}`}>
@@ -396,7 +399,8 @@ const PainelSindico = () => {
     })));
 
     const dataBR = (d) => new Date(d).toLocaleDateString('pt-BR');
-    setOcorrenciasLista((occ || []).map(o => ({
+    // Urgentes (ainda não concluídas) primeiro, como nas outras telas da gestão
+    setOcorrenciasLista(urgentesPrimeiro((occ || []).map(o => ({
       id:            o.id,
       title:         o.titulo,
       local:         placaDaOcorrencia(o, o.Moradores).valor,
@@ -407,7 +411,8 @@ const PainelSindico = () => {
       data:          dataBR(o.created_at),
       criado_em:     o.created_at,
       responsible:   o.Funcionarios?.nome || null,
-    })));
+      urgente:       !!o.urgente && o.status !== 'Resolvida',
+    }))));
 
     // Reclamações: o drawer usa morador_id para enviar a resposta ao morador
     setTodasReclamacoes((rec || []).map(r => ({

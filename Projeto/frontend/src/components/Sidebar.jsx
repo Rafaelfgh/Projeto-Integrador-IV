@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../backend/supabaseClient';
 import {
-  LayoutDashboard, FileEdit, FileWarning, Activity, ClipboardList, Building, BarChart, LogOut, Settings, Users, PenTool, Shield, UserPlus, Package, Clock, ShieldCheck, Map, MessageSquare, Calendar, CalendarDays, Star, Vote, CheckSquare, FileText, CheckCircle2, ChevronRight, Home, Hourglass, AlarmClock, Gavel, Megaphone, ScanSearch, Mail, Layers, Menu, Plus, UserX,
+  Truck, LayoutDashboard, FileEdit, FileWarning, Activity, ClipboardList, Building, BarChart, LogOut, Settings, Users, PenTool, Shield, UserPlus, Package, Clock, ShieldCheck, Map, MessageSquare, Calendar, CalendarDays, Star, Vote, CheckSquare, FileText, CheckCircle2, ChevronRight, Home, Hourglass, AlarmClock, Gavel, Megaphone, ScanSearch, Mail, Layers, Menu, Plus, UserX,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +21,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const contadores = useContadoresGestao(ehGestao);
   const recados = useRecadosNaoLidos(ehGestao || visualContext === 'FUNCIONARIO');
   const ehPorteiro = visualContext === 'FUNCIONARIO' && currentUser?.porteiro;
+  // Gestor de condomínios (síndico profissional): só funções de gestão, nada de morador
+  const gestor = visualContext === 'SINDICO' && !!currentUser?.profissional;
 
   // Encomendas do meu apartamento ainda na portaria (morador e síndico, que também mora)
   const moraNoPredio = (visualContext === 'MORADOR' || visualContext === 'SINDICO') && !!currentUser?.apartamento;
@@ -35,6 +37,20 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
     window.addEventListener(EVENTO_CONTADORES, contar);
     return () => window.removeEventListener(EVENTO_CONTADORES, contar);
   }, [moraNoPredio, currentUser?.condominio_id, currentUser?.bloco, currentUser?.apartamento]);
+
+  // Mudança do meu apartamento revogada pela administração e ainda não resolvida (bolinha em "Mudança")
+  const [mudancaRevogada, setMudancaRevogada] = useState(0);
+  useEffect(() => {
+    if (!moraNoPredio || currentUser?.profissional) return undefined;
+    const padrao = (t) => String(t ?? '').trim().toUpperCase();
+    const contar = () => supabase.from('mudancas').select('id', { count: 'exact', head: true })
+      .eq('condominio_id', currentUser.condominio_id).eq('status', 'revogada').is('dispensada_em', null)
+      .eq('bloco', padrao(currentUser.bloco)).eq('apartamento', padrao(currentUser.apartamento))
+      .then(({ count }) => setMudancaRevogada(count || 0));
+    contar();
+    window.addEventListener(EVENTO_CONTADORES, contar);
+    return () => window.removeEventListener(EVENTO_CONTADORES, contar);
+  }, [moraNoPredio, currentUser?.profissional, currentUser?.condominio_id, currentUser?.bloco, currentUser?.apartamento]);
 
   const handleLogout = () => {
     logout();
@@ -69,7 +85,9 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   // Barra inferior do celular: os destinos mais usados de cada perfil + "Menu" (abre o menu completo)
   const ITENS_INFERIOR = {
     MORADOR: [['/avisos', Megaphone, 'Avisos'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/reservas', CalendarDays, 'Reservas']],
-    SINDICO: [['/painel?tab=overview', LayoutDashboard, 'Painel'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
+    SINDICO: gestor
+      ? [['/dashboard', BarChart, 'Visão'], ['/central', Building, 'Central'], ['/feed', Activity, 'Mural'], ['/recados', Mail, 'Recados', recados.total]]
+      : [['/dashboard', BarChart, 'Visão'], ['/feed', Activity, 'Mural'], ['/ocorrencia', Plus, 'Nova'], ['/recados', Mail, 'Recados', recados.total]],
     FUNCIONARIO: [...(ehPorteiro ? [['/encomendas', Package, 'Encomendas']] : []), ['/painel-funcionario', PenTool, 'Tarefas'], ['/recados', Mail, 'Recados', recados.total], ['/avisos', Megaphone, 'Avisos']],
     MASTER: [['/painel-master?tab=overview', LayoutDashboard, 'Visão'], ['/feed', Activity, 'Mural'], ['/painel-master?tab=usuarios', Users, 'Moradores', contadores.moradores_pendentes], ['/funcionarios', ShieldCheck, 'Funcionários']],
     DEV: [['/painel-dev', Building, 'Condomínios'], ['/exclusoes-conta', UserX, 'Exclusões']],
@@ -78,12 +96,20 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   // (mesmo as que também aparecem na barra de baixo, como Recados e Moradores)
   const somaN = (...ns) => ns.reduce((t, n) => t + (Number(n) || 0), 0);
   const PENDENTES_NO_MENU = {
-    MORADOR: encomendas,
-    SINDICO: somaN(encomendas, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados),
-    MASTER: somaN(contadores.moradores_pendentes, recados.total, contadores.analise, contadores.pessoais, contadores.abertas_paradas, contadores.andamento_parados),
+    MORADOR: somaN(encomendas, mudancaRevogada),
+    SINDICO: somaN(encomendas, mudancaRevogada, recados.total, contadores.analise, contadores.pessoais, contadores.reclamacoes_abertas, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
+    MASTER: somaN(contadores.moradores_pendentes, recados.total, contadores.analise, contadores.pessoais, contadores.abertas_paradas, contadores.andamento_parados, contadores.mudancas_sem_aviso),
     FUNCIONARIO: recados.total,
   };
   const pendentesMenu = PENDENTES_NO_MENU[visualContext] || 0;
+
+  // Administração = Síndico · Blocos · Dependências · Funcionários (fica marcado em qualquer subtela)
+  const ROTAS_ADMINISTRACAO = ['/administracao', '/blocos', '/dependencias', '/funcionarios', '/administracao/mudancas'];
+  const administracao = (
+    <a href="#" className={`nav-item ${ROTAS_ADMINISTRACAO.includes(currentPath) ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/administracao'); }}>
+      <Settings className="nav-icon" /><span>Administração</span>
+    </a>
+  );
 
   const ativoInferior = (alvo) => {
     const [caminho, busca] = alvo.split('?');
@@ -119,17 +145,51 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
         {/* ── Nav ── */}
         <div className="sidebar-nav-container">
 
+          {/* SECTION: PAINEL DO SÍNDICO */}
+          {visualContext === 'SINDICO' && (
+            <div className="nav-group">
+              <p className="nav-section-title">Painel do Síndico</p>
+              <nav className="nav-list">
+                {navItem('/dashboard', BarChart, 'Visão Geral', '')}
+                <a href="#" className={`nav-item ${currentPath === '/painel' && (!location.search || location.search === '?tab=overview') ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/painel?tab=overview'); }}>
+                  <LayoutDashboard className="nav-icon" /><span>Dashboard Síndico</span>
+                </a>
+                {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
+                {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}
+                {navItem('/reclamacoes', Gavel, 'Reclamações', null, contadores.reclamacoes_abertas)}
+                {navItem('/abertas-prolongadas', AlarmClock, 'Abertas +2 dias', null, contadores.abertas_paradas)}
+                {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
+                {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
+                {navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {navItem('/portaria/convidados', Users, 'Convidados liberados')}
+                {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
+                {administracao}
+              </nav>
+            </div>
+          )}
+
+          {/* SECTION: MINHA GESTÃO (Gestor de condomínios) */}
+          {gestor && (
+            <div className="nav-group">
+              <p className="nav-section-title">Minha gestão</p>
+              <nav className="nav-list">
+                {navItem('/central', Building, 'Central')}
+              </nav>
+            </div>
+          )}
+
           {/* SECTION: WORKSPACE (Morador, Sindico) */}
           {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && (
             <div className="nav-group">
               <p className="nav-section-title">Workspace</p>
               <nav className="nav-list">
-                {visualContext === 'SINDICO' && navItem('/dashboard', LayoutDashboard, 'Visão Geral', '')}
                 {visualContext === 'MORADOR' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
                 {navItem('/feed', Activity, 'Mural de Ocorrências', '')}
                 {visualContext === 'SINDICO' && navItem('/avisos', Megaphone, 'Mural de Avisos')}
-                {navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
-                {navItem('/reservas', CalendarDays, 'Reservas')}
+                {!gestor && navItem('/solicitacoes', ClipboardList, 'Minhas Solicitações')}
+                {!gestor && navItem('/reservas', CalendarDays, 'Reservas')}
+                {moraNoPredio && navItem('/mudanca', Truck, 'Mudança', null, mudancaRevogada)}
+                {moraNoPredio && navItem('/convidados', UserPlus, 'Convidados')}
                 {moraNoPredio && navItem('/minhas-encomendas', Package, 'Minhas Encomendas', null, encomendas)}
                 {visualContext === 'SINDICO' && navItem('/recados', Mail, 'Recados', null, recados.total)}
               </nav>
@@ -137,7 +197,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
           )}
 
           {/* SECTION: SERVIÇOS (Morador, Sindico) */}
-          {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && (
+          {(visualContext === 'MORADOR' || visualContext === 'SINDICO') && !gestor && (
             <div className="nav-group">
               <p className="nav-section-title">Serviços e Apoio</p>
               <nav className="nav-list">
@@ -153,29 +213,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
               <p className="nav-section-title">Operações</p>
               <nav className="nav-list">
                 {ehPorteiro && navItem('/encomendas', Package, 'Livro de Encomendas')}
+                {ehPorteiro && navItem('/portaria/convidados', Users, 'Convidados liberados')}
                 {navItem('/painel-funcionario', PenTool, 'Minhas Tarefas Técnicas')}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/avisos', Megaphone, 'Mural de Avisos')}
-              </nav>
-            </div>
-          )}
-
-          {/* SECTION: PAINEL DO SÍNDICO */}
-          {visualContext === 'SINDICO' && (
-            <div className="nav-group">
-              <p className="nav-section-title">Painel do Síndico</p>
-              <nav className="nav-list">
-                <a href="#" className={`nav-item ${currentPath === '/painel' && (!location.search || location.search === '?tab=overview') ? 'nav-item-active' : 'nav-item-inactive'}`} onClick={(e) => { e.preventDefault(); handleNavClick('/painel?tab=overview'); }}>
-                  <LayoutDashboard className="nav-icon" /><span>Dashboard Síndico</span>
-                </a>
-                {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
-                {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}
-                {navItem('/reclamacoes', Gavel, 'Reclamações', null, contadores.reclamacoes_abertas)}
-                {navItem('/abertas-prolongadas', AlarmClock, 'Abertas +2 dias', null, contadores.abertas_paradas)}
-                {navItem('/andamento-prolongado', Hourglass, 'Em andamento +2 dias', null, contadores.andamento_parados)}
-                {navItem('/ocorrencias-concluidas', CheckCircle2, 'Ocorrências Concluídas')}
-                {navItem('/funcionarios', ShieldCheck, 'Gestão de Funcionários')}
-                {navItem('/encomendas', Package, 'Livro de Encomendas')}
               </nav>
             </div>
           )}
@@ -209,10 +250,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                     </span>
                   )}
                 </a>
-                {navItem('/funcionarios', ShieldCheck, 'Gestão de Funcionários')}
                 {navItem('/encomendas', Package, 'Livro de Encomendas')}
-                {navItem('/blocos', Layers, 'Blocos do Condomínio')}
-                {navItem('/dependencias', CalendarDays, 'Dependências')}
+                {navItem('/portaria/convidados', Users, 'Convidados liberados')}
+                {navItem('/mudancas', Truck, 'Mudanças', null, contadores.mudancas_sem_aviso)}
+                {administracao}
                 {navItem('/recados', Mail, 'Recados', null, recados.total)}
                 {navItem('/ocorrencias-analise', ScanSearch, 'Ocorrências em análise', null, contadores.analise)}
                 {navItem('/ocorrencias-pessoais', Home, 'Ocorrências Pessoais', null, contadores.pessoais)}
@@ -234,7 +275,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
               <span className="sidebar-user-role">
                 {currentUser?.role === 'DEV' ? '● Equipe Habitare' :
                  currentUser?.role === 'MASTER' ? '● Master' :
-                 currentUser?.role === 'SINDICO' ? '● Síndico' :
+                 currentUser?.role === 'SINDICO' ? (currentUser?.profissional ? '● Gestor de condomínios' : '● Síndico') :
                  currentUser?.role === 'FUNCIONARIO' ? '● Funcionário' :
                  currentUser?.role === 'MORADOR' ? '● Morador' :
                  `● ${currentUser?.role || ''}`}

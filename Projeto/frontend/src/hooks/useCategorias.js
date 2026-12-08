@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../backend/supabaseClient';
+import { categoriasParaEscolher } from '../utils/categorias';
 
 // Lista fixa de categorias de ocorrência (tabela categorias_ocorrencia).
 // É a mesma lista usada nas especialidades dos funcionários.
+// Carrega as ativas + a "Geral" (no banco ela fica inativa até a troca no site oficial).
+// categorias = para escolher (sem "Áreas Comuns"); porSlug/rotulo conhecem todas (ocorrências antigas).
 let cache = null;
 let pendente = null;
 
@@ -11,7 +14,7 @@ const carregar = () => {
     pendente = supabase
       .from('categorias_ocorrencia')
       .select('slug, nome, descricao, icone')
-      .eq('ativo', true)
+      .or('ativo.eq.true,slug.eq.geral')
       .order('ordem')
       .then(({ data, error }) => {
         if (error) {
@@ -38,11 +41,12 @@ export const useCategorias = () => {
   }, []);
 
   const porSlug = Object.fromEntries(categorias.map(c => [c.slug, c]));
+  const paraEscolher = categoriasParaEscolher(categorias);
   const rotulo = (slug) => {
     const c = porSlug[slug];
     // só o nome: os pictogramas vêm de components/Placa.jsx (sem emoji como ícone)
     return c ? c.nome : (slug || 'Outros');
   };
 
-  return { categorias, porSlug, rotulo };
+  return { categorias: paraEscolher, porSlug, rotulo };
 };

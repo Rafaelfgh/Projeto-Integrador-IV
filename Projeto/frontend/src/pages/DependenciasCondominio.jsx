@@ -8,13 +8,14 @@ import ContextBanner from '../components/ContextBanner';
 import AvatarUsuario from '../components/AvatarUsuario';
 import EditorDependencias from '../components/EditorDependencias';
 import Janela from '../components/Janela';
+import AbasAdministracao from '../components/AbasAdministracao';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../backend/supabaseClient';
 import { isoLocal, dataCurta, horaCurta } from '../utils/dependencias';
 import './Dashboard.css';
 import './BlocosCondominio.css';
 
-// Dependências do condomínio (só o master), no mesmo formato da aba Blocos:
+// Dependências do condomínio (Master e síndico, aba Administração), no mesmo formato da aba Blocos:
 // adicionar a qualquer momento; remover (com confirmação) apaga também todos os
 // agendamentos dela — quem tinha reserva futura é avisado (decisão do dono, 04/11).
 const DependenciasCondominio = () => {
@@ -115,6 +116,7 @@ const DependenciasCondominio = () => {
         <ContextBanner />
 
         <div className="dashboard-content-scroll">
+          <AbasAdministracao ativa="dependencias" />
           <div className="bc-container">
             <section className="bc-card">
               <header className="bc-card-topo">

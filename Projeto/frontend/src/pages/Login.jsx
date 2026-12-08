@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, User, Building, Loader2, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { carregarPerfil } from '../services/perfilService';
+import { telaInicial } from '../utils/inicio';
 import { supabase } from '../backend/supabaseClient';
 import LogoHabitareAnimada from '../components/LogoHabitareAnimada';
 import { ehApp, entrarComGoogleNoApp, aoFecharNavegador } from '../services/appNativo';
@@ -39,9 +40,7 @@ const FAISCAS = Array.from({ length: 6 }, () => {
 });
 
 // Tela inicial de cada perfil depois do login
-const destinoPorPapel = (papel) => ({
-  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/painel', FUNCIONARIO: '/painel-funcionario',
-}[papel] || '/avisos');
+const destinoPorPapel = (papel) => telaInicial({ role: papel });
 
 // Logo oficial do Google (4 cores), exigida no botão "Entrar com Google"
 const LogoGoogle = () => (
@@ -302,6 +301,10 @@ const Login = () => {
             </Link>
             <Link to="/novo-condominio" className="login-link-admin">
               Sou administrador e quero solicitar o cadastro do meu condomínio
+              <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
+            </Link>
+            <Link to="/cadastro-gestor" className="login-link-admin">
+              Sou gestor de condomínios (síndico profissional)
               <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
             </Link>
           </div>

@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useCallback } fr
 import { esquecerAparelhoPush } from '../services/pushNativo';
 import { supabase } from '../backend/supabaseClient';
 import { carregarPerfil } from '../services/perfilService';
+import { CHAVE_CONDOMINIO_GESTOR } from '../utils/gestor';
 
 const AuthContext = createContext({});
 
@@ -120,6 +121,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, [limparSessaoLocal]);
 
+  // Gestor de condomínios: grava o escolhido no aparelho e recarrega (na Visão Geral, ou na tela pedida)
+  // — recarregar garante que nenhuma tela fique com dados do condomínio anterior
+  const trocarCondominio = useCallback((id, destino = '/dashboard') => {
+    try { localStorage.setItem(CHAVE_CONDOMINIO_GESTOR, String(id)); } catch { /* sem armazenamento */ }
+    window.location.assign(destino);
+  }, []);
+
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) limparSessaoLocal();
@@ -204,6 +212,7 @@ export const AuthProvider = ({ children }) => {
       login,
       logout,
       refreshProfile,
+      trocarCondominio,
       visualContext,
       isMasterViewing,
       simulatedUser,

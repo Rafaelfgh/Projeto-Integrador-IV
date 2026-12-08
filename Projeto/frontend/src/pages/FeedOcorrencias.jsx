@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { EtiquetaUrgente } from '../components/EtiquetaUrgente';
+import { urgentesPrimeiro } from '../utils/statusOcorrencia';
 import { PlacaLocal, FaixaStatus } from '../components/Placa';
 import { separarLocal } from '../utils/placa';
 import FiltroData, { FILTRO_DATA_VAZIO, passaFiltroData, anosDe } from '../components/FiltroData';
@@ -254,13 +256,13 @@ const FeedOcorrencias = () => {
     o.status === 'Resolvida' && o.concluida_em && new Date(o.concluida_em).getTime() >= limiteConcluidas
   );
 
-  const filtradas = (aba === 'abertas' ? abertas : concluidas).filter(o => {
+  const filtradas = urgentesPrimeiro((aba === 'abertas' ? abertas : concluidas).filter(o => {
     const matchSearch =
       combinaBusca(searchTerm, [o.titulo, o.descricao, o.moradorNome, rotulo(o.categoria), protocoloOcorrencia(o.id, o.created_at)]) &&
       passaFiltroData(o.created_at, filtroData);
     const matchStatus = aba !== 'abertas' || statusFilter === 'Todos' || o.status === statusFilter;
     return matchSearch && matchStatus;
-  });
+  }));
 
   return (
     <div className="dashboard-layout">
@@ -360,7 +362,7 @@ const FeedOcorrencias = () => {
 
                   return (
                     <article key={item.id} className={`placa placa-entra feed-placa${isResolvida ? ' feed-placa-resolvida' : ''}`}>
-                      <PlacaLocal ocorrencia={item} categoriaNome={porSlug[item.categoria]?.nome} />
+                      <PlacaLocal ocorrencia={item} categoriaNome={porSlug[item.categoria]?.nome} extra={item.urgente && <EtiquetaUrgente />} />
 
                       <div className="placa-corpo">
                         <h3 className="placa-titulo placa-titulo-limitado" title={item.titulo}>{item.titulo}</h3>

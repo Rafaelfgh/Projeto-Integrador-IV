@@ -2,13 +2,15 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import BotaoCamera from '../components/CameraFoto';
 import ErroCarregamento from '../components/ErroCarregamento';
 import {
-  Menu, Megaphone, CalendarDays, Clock, Plus, X, ImagePlus, Trash2, TimerOff, RefreshCw, Inbox, Loader2, Camera,
+  Menu, Megaphone, CalendarDays, Clock, Plus, X, ImagePlus, Trash2, TimerOff, RefreshCw, Inbox, Loader2, Camera, Pin, PinOff, ListChecks, Check,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import NotificationMenu from '../components/NotificationMenu';
 import ContextBanner from '../components/ContextBanner';
 import { useAuth } from '../contexts/AuthContext';
+import { ordenarAvisos } from '../utils/avisos';
+import { validarEnquete, percentuais, saidaDoMural, MAX_OPCOES, MIN_OPCOES } from '../utils/enquetes';
 import { supabase } from '../backend/supabaseClient';
 import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import { garantirSemPalavrao } from '../utils/palavroes';
@@ -39,7 +41,11 @@ const FORM_VAZIO = () => ({
   dataEvento: '',
   expiraEm: paraInputData(Date.now() + 7 * 864e5),
   expiraTocado: false,
+  opcoes: ['', ''],                                   // enquete
+  votacaoAte: paraInputData(Date.now() + 3 * 864e5),  // enquete
 });
+
+const ICONE_TIPO = { aviso: Megaphone, evento: CalendarDays, enquete: ListChecks };
 
 // ---------------------------------------------------------------------------
 // Formulário de publicação (síndico / master)
@@ -72,11 +78,16 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
   const publicar = async (e) => {
     e.preventDefault();
     setErro(null);
+    const enquete = form.tipo === 'enquete';
+    if (enquete) {
+      const problema = validarEnquete(form);
+      if (problema) { setErro(problema); return; }
+    }
     if (form.tipo === 'evento' && !form.dataEvento) {
       setErro('Informe a data do evento.');
       return;
     }
-    if (new Date(form.expiraEm) <= new Date()) {
+    if (!enquete && new Date(form.expiraEm) <= new Date()) {
       setErro('O prazo de expiração precisa ser uma data futura.');
       return;
     }
@@ -84,7 +95,7 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
     setEnviando(true);
     const caminhos = [];
     try {
-      await garantirSemPalavrao(form.titulo, form.conteudo);
+      await garantirSemPalavrao(form.titulo, form.conteudo, ...(enquete ? form.opcoes : []));
       for (const img of imagens) {
         const arquivo = await reduzirImagem(img.file);
         const ext = arquivo.name.split('.').pop()?.toLowerCase() || 'jpg';
@@ -94,7 +105,15 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
         caminhos.push(caminho);
       }
 
-      const { error } = await supabase.from('avisos').insert({
+      // Enquete: o banco cria o item do mural e as opções juntos (e calcula a saída do mural)
+      const { error } = enquete ? await supabase.rpc('criar_enquete', {
+        p_condominio:  condominioId,
+        p_titulo:      form.titulo.trim(),
+        p_conteudo:    form.conteudo.trim(),
+        p_opcoes:      form.opcoes.map(o => o.trim()).filter(Boolean),
+        p_votacao_ate: new Date(form.votacaoAte).toISOString(),
+        p_imagens:     caminhos,
+      }) : await supabase.from('avisos').insert({
         condominio_id: condominioId,
         tipo:          form.tipo,
         titulo:        form.titulo.trim(),
@@ -119,7 +138,7 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
     <Janela
       as="form"
       onSubmit={publicar}
-      icone={form.tipo === 'evento' ? CalendarDays : Megaphone}
+      icone={ICONE_TIPO[form.tipo] || Megaphone}
       titulo="Novo no mural"
       subtitulo="Todos os moradores são avisados quando você publicar."
       largura="grande"
@@ -133,7 +152,9 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
       </>}
     >
       <div className="av-tipos" role="radiogroup" aria-label="Tipo">
-        {[{ v: 'aviso', r: 'Aviso' }, { v: 'evento', r: 'Evento' }].map(({ v, r }) => (
+        {[{ v: 'aviso', r: 'Aviso' }, { v: 'evento', r: 'Evento' }, { v: 'enquete', r: 'Enquete' }].map(({ v, r }) => {
+          const Icone = ICONE_TIPO[v];
+          return (
           <button
             key={v}
             type="button"
@@ -142,13 +163,14 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
             className={form.tipo === v ? 'ativo' : ''}
             onClick={() => alterar('tipo', v)}
           >
-            {v === 'evento' ? <CalendarDays size={15} /> : <Megaphone size={15} />} {r}
+            <Icone size={15} /> {r}
           </button>
-        ))}
+          );
+        })}
       </div>
 
       <div className="janela-campo">
-        <label htmlFor="av-titulo">Título</label>
+        <label htmlFor="av-titulo">{form.tipo === 'enquete' ? 'Pergunta' : 'Título'}</label>
         <input
           id="av-titulo"
           className="janela-input"
@@ -156,32 +178,67 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
           maxLength={150}
           value={form.titulo}
           onChange={(e) => alterar('titulo', e.target.value)}
-          placeholder={form.tipo === 'evento' ? 'Ex.: Festa junina no salão de festas' : 'Ex.: Garagem do Bloco B será lavada'}
+          placeholder={form.tipo === 'evento' ? 'Ex.: Festa junina no salão de festas'
+            : form.tipo === 'enquete' ? 'Ex.: Qual o melhor dia para a festa de fim de ano?'
+            : 'Ex.: Garagem do Bloco B será lavada'}
         />
       </div>
 
       <div className="janela-campo">
-        <label htmlFor="av-conteudo">Texto</label>
+        <label htmlFor="av-conteudo">{form.tipo === 'enquete' ? 'Explicação (opcional)' : 'Texto'}</label>
         <textarea
           id="av-conteudo"
           className="janela-input"
-          required
+          required={form.tipo !== 'enquete'}
           maxLength={MAX_TEXTO}
           value={form.conteudo}
           onChange={(e) => alterar('conteudo', e.target.value)}
-          placeholder="Escreva o aviso do jeito que preferir."
+          placeholder={form.tipo === 'enquete' ? 'Explique a enquete, se quiser.' : 'Escreva o aviso do jeito que preferir.'}
         />
         <span className="janela-ajuda" style={{ textAlign: 'right' }}>{form.conteudo.length}/{MAX_TEXTO}</span>
       </div>
 
+      {form.tipo === 'enquete' && (
+        <div className="janela-campo">
+          <span className="janela-rotulo">Opções <span>({MIN_OPCOES} a {MAX_OPCOES}; um voto por apartamento)</span></span>
+          <div className="enq-opcoes-form">
+            {form.opcoes.map((op, i) => (
+              <div key={i} className="enq-opcao-form">
+                <input className="janela-input" maxLength={120} value={op} aria-label={`Opção ${i + 1}`} placeholder={`Opção ${i + 1}`}
+                  onChange={(e) => setForm(prev => ({ ...prev, opcoes: prev.opcoes.map((o, j) => (j === i ? e.target.value : o)) }))} />
+                {form.opcoes.length > MIN_OPCOES && (
+                  <button type="button" className="enq-remover" aria-label={`Remover opção ${i + 1}`}
+                    onClick={() => setForm(prev => ({ ...prev, opcoes: prev.opcoes.filter((_, j) => j !== i) }))}>
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+            {form.opcoes.length < MAX_OPCOES && (
+              <button type="button" className="av-link" onClick={() => setForm(prev => ({ ...prev, opcoes: [...prev.opcoes, ''] }))}>
+                <Plus size={14} /> Adicionar opção
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="janela-grade">
+        {form.tipo === 'enquete' && (
+          <div className="janela-campo">
+            <label htmlFor="av-votacao">Votação até</label>
+            <input id="av-votacao" className="janela-input" type="datetime-local" required value={form.votacaoAte}
+              onChange={(e) => alterar('votacaoAte', e.target.value)} />
+            <span className="janela-ajuda">Depois disso a enquete fica mais 7 dias no mural, mostrando o resultado.</span>
+          </div>
+        )}
         {form.tipo === 'evento' && (
           <div className="janela-campo">
             <label htmlFor="av-evento">Data do evento</label>
             <input id="av-evento" className="janela-input" type="datetime-local" required value={form.dataEvento} onChange={(e) => alterarDataEvento(e.target.value)} />
           </div>
         )}
-        <div className="janela-campo">
+        {form.tipo !== 'enquete' && <div className="janela-campo">
           <label htmlFor="av-expira">Sai do mural em</label>
           <input
             id="av-expira"
@@ -191,7 +248,7 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
             value={form.expiraEm}
             onChange={(e) => setForm(prev => ({ ...prev, expiraEm: e.target.value, expiraTocado: true }))}
           />
-        </div>
+        </div>}
       </div>
 
       <div className="janela-campo">
@@ -223,6 +280,85 @@ const NovoAviso = ({ condominioId, onPublicado, onCancelar }) => {
 
       {erro && <p className="janela-erro" role="alert">{erro}</p>}
     </Janela>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Enquete no card: votar (um voto por apartamento) ou ver o resultado
+// ---------------------------------------------------------------------------
+const CartaoEnquete = ({ aviso }) => {
+  const [dados, setDados]       = useState(null);
+  const [escolha, setEscolha]   = useState(null);
+  const [votando, setVotando]   = useState(false);
+  const [erro, setErro]         = useState(null);
+
+  const carregar = useCallback(async () => {
+    const { data, error } = await supabase.rpc('resultado_enquete', { p_aviso: aviso.id });
+    if (error) { setErro('Não foi possível carregar a enquete.'); return; }
+    setDados(data);
+  }, [aviso.id]);
+
+  // recarrega também quando a gestão encerra a votação (o prazo muda)
+  useEffect(() => { carregar(); }, [carregar, aviso.votacao_ate]);
+
+  const votar = async () => {
+    if (!escolha) return;
+    setVotando(true);
+    setErro(null);
+    const { error } = await supabase.rpc('votar_enquete', { p_aviso: aviso.id, p_opcao: escolha });
+    setVotando(false);
+    if (error) setErro(error.message);
+    carregar();
+  };
+
+  if (!dados) return erro ? <p className="enq-erro" role="alert">{erro}</p> : <div className="enq-carregando"><Loader2 size={16} className="av-girar" /> Carregando enquete…</div>;
+
+  const pct = dados.mostra_resultado ? percentuais(dados.opcoes.map(o => Number(o.votos) || 0)) : [];
+  return (
+    <div className="enq">
+      <p className="enq-status">
+        {dados.aberta ? <>Votação até {formatar(dados.votacao_ate)}</> : <strong>Votação encerrada</strong>}
+        {dados.mostra_resultado && <> · {dados.total} {Number(dados.total) === 1 ? 'apartamento votou' : 'apartamentos votaram'}</>}
+      </p>
+
+      {dados.pode_votar && (
+        <>
+          <div className="enq-escolhas" role="radiogroup" aria-label={aviso.titulo}>
+            {dados.opcoes.map(o => (
+              <label key={o.id} className={`enq-escolha${escolha === o.id ? ' ativa' : ''}`}>
+                <input type="radio" name={`enquete-${aviso.id}`} checked={escolha === o.id} onChange={() => setEscolha(o.id)} />
+                <span>{o.texto}</span>
+              </label>
+            ))}
+          </div>
+          <button type="button" className="av-btn av-btn-pri enq-votar" onClick={votar} disabled={!escolha || votando}>
+            {votando ? <Loader2 size={15} className="av-girar" /> : <Check size={15} />} Votar
+          </button>
+          <p className="enq-ajuda">Um voto por apartamento: vale o primeiro morador que votar.</p>
+        </>
+      )}
+      {/* A gestão vê a contagem a qualquer momento (o síndico que mora no prédio também vota) */}
+      {dados.mostra_resultado && (
+        <ul className="enq-resultado">
+          {dados.opcoes.map((o, i) => {
+            const nossa = o.id === dados.voto_do_apartamento;
+            return (
+              <li key={o.id} className={nossa ? 'nossa' : ''}>
+                <div className="enq-linha">
+                  <span>{o.texto}{nossa && <em> · voto do seu apartamento</em>}</span>
+                  <strong>{pct[i]}%</strong>
+                </div>
+                <div className="enq-barra" aria-hidden="true"><span style={{ width: `${pct[i]}%` }} /></div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!dados.pode_votar && !dados.mostra_resultado && (
+        <p className="enq-ajuda">A votação está aberta para os moradores. O resultado aparece quando ela terminar.</p>
+      )}
+      {erro && <p className="enq-erro" role="alert">{erro}</p>}
+    </div>
   );
 };
 
@@ -284,13 +420,27 @@ const MuralAvisos = () => {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const ativos    = avisos.filter(a => new Date(a.expira_em).getTime() > agora);
+  // Fixados no topo enquanto valem; expirado sai do topo junto com o mural
+  const ativos    = ordenarAvisos(avisos.filter(a => new Date(a.expira_em).getTime() > agora));
   const expirados = avisos.filter(a => new Date(a.expira_em).getTime() <= agora);
   const lista     = aba === 'ativos' ? ativos : expirados;
 
+  // Enquete: encerrar fecha a votação e deixa o resultado mais 7 dias no mural; aviso/evento: sai do mural agora
   const encerrar = async (aviso) => {
-    const { error } = await supabase.from('avisos').update({ expira_em: new Date().toISOString() }).eq('id', aviso.id);
+    const agora = new Date();
+    const mudanca = aviso.tipo === 'enquete'
+      ? { votacao_ate: agora.toISOString(), expira_em: saidaDoMural(agora).toISOString() }
+      : { expira_em: agora.toISOString() };
+    const { error } = await supabase.from('avisos').update(mudanca).eq('id', aviso.id);
     if (error) { alert('Não foi possível encerrar: ' + error.message); return; }
+    carregar();
+  };
+
+  // Fixar/desafixar no topo do mural (só a gestão; o banco confere)
+  const alternarFixado = async (aviso) => {
+    const { error } = await supabase.from('avisos')
+      .update({ fixado_em: aviso.fixado_em ? null : new Date().toISOString() }).eq('id', aviso.id);
+    if (error) { alert('Não foi possível fixar: ' + error.message); return; }
     carregar();
   };
 
@@ -342,7 +492,7 @@ const MuralAvisos = () => {
               ) : <span />}
               {isGestor && !criando && (
                 <button className="av-btn av-btn-pri" onClick={() => setCriando(true)}>
-                  <Plus size={16} /> Novo aviso ou evento
+                  <Plus size={16} /> Novo aviso, evento ou enquete
                 </button>
               )}
             </div>
@@ -363,22 +513,25 @@ const MuralAvisos = () => {
               <div className="av-vazio">
                 <Inbox size={40} />
                 <h4>{aba === 'ativos' ? 'Nenhum aviso no mural agora' : 'Nenhum aviso expirado'}</h4>
-                {aba === 'ativos' && isGestor && <p>Use "Novo aviso ou evento" para publicar.</p>}
+                {aba === 'ativos' && isGestor && <p>Use "Novo aviso, evento ou enquete" para publicar.</p>}
               </div>
             ) : (
               <div className="av-lista">
                 {lista.map(aviso => {
                   const evento = aviso.tipo === 'evento';
+                  const enquete = aviso.tipo === 'enquete';
                   return (
                     <article
                       key={aviso.id}
                       id={`aviso-${aviso.id}`}
-                      className={`av-card${evento ? ' av-card-evento' : ''}${String(aviso.id) === avisoDoLink ? ' av-destaque' : ''}`}
+                      className={`av-card${evento ? ' av-card-evento' : ''}${aba === 'ativos' && aviso.fixado_em ? ' av-card-fixado' : ''}${String(aviso.id) === avisoDoLink ? ' av-destaque' : ''}`}
                     >
                       <header className="av-card-topo">
-                        <span className={`av-tipo${evento ? ' av-tipo-evento' : ''}`}>
-                          {evento ? <CalendarDays size={13} /> : <Megaphone size={13} />} {evento ? 'Evento' : 'Aviso'}
+                        <span className={`av-tipo${evento ? ' av-tipo-evento' : ''}${enquete ? ' av-tipo-enquete' : ''}`}>
+                          {(() => { const Icone = ICONE_TIPO[aviso.tipo] || Megaphone; return <Icone size={13} />; })()}
+                          {' '}{evento ? 'Evento' : enquete ? 'Enquete' : 'Aviso'}
                         </span>
+                        {aba === 'ativos' && aviso.fixado_em && <span className="av-fixado"><Pin size={12} /> Fixado</span>}
                         <span className="av-meta">{aviso.autor_nome} · {formatar(aviso.created_at)}</span>
                       </header>
 
@@ -388,7 +541,8 @@ const MuralAvisos = () => {
                         <div className="av-quando"><CalendarDays size={15} /> {formatar(aviso.data_evento)}</div>
                       )}
 
-                      <p className="av-texto">{aviso.conteudo}</p>
+                      {aviso.conteudo?.trim() && aviso.conteudo !== aviso.titulo && <p className="av-texto">{aviso.conteudo}</p>}
+                      {enquete && <CartaoEnquete aviso={aviso} />}
 
                       {aviso.imagens?.length > 0 && (
                         <div className={`av-galeria av-galeria-${aviso.imagens.length}`}>
@@ -412,7 +566,15 @@ const MuralAvisos = () => {
                         {isGestor && (
                           <div className="av-acoes">
                             {aba === 'ativos' && (
+                              <button className="av-link" onClick={() => alternarFixado(aviso)} aria-pressed={!!aviso.fixado_em}>
+                                {aviso.fixado_em ? <><PinOff size={14} /> Desafixar</> : <><Pin size={14} /> Fixar no topo</>}
+                              </button>
+                            )}
+                            {aba === 'ativos' && !enquete && (
                               <button className="av-link" onClick={() => encerrar(aviso)}><TimerOff size={14} /> Encerrar agora</button>
+                            )}
+                            {aba === 'ativos' && enquete && new Date(aviso.votacao_ate).getTime() > agora && (
+                              <button className="av-link" onClick={() => encerrar(aviso)}><TimerOff size={14} /> Encerrar votação</button>
                             )}
                             {confirmar === aviso.id ? (
                               <>

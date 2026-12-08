@@ -12,6 +12,14 @@ const PainelFuncionario = lazy(() => import('./pages/PainelFuncionario'));
 const PainelMaster = lazy(() => import('./pages/PainelMaster'));
 const NovoCondominio = lazy(() => import('./pages/NovoCondominio'));
 const CadastroMorador = lazy(() => import('./pages/CadastroMorador'));
+const CadastroGestor = lazy(() => import('./pages/CadastroGestor'));
+const CentralGestor = lazy(() => import('./pages/CentralGestor'));
+const Administracao = lazy(() => import('./pages/Administracao'));
+const Mudanca = lazy(() => import('./pages/Mudanca'));
+const MudancasSindico = lazy(() => import('./pages/MudancasSindico'));
+const ConfigMudancas = lazy(() => import('./pages/ConfigMudancas'));
+const ConvidadosMorador = lazy(() => import('./pages/ConvidadosMorador'));
+const ConvidadosPortaria = lazy(() => import('./pages/ConvidadosPortaria'));
 const Perfil = lazy(() => import('./pages/Perfil'));
 const OcorrenciasConcluidas = lazy(() => import('./pages/OcorrenciasConcluidas'));
 const OcorrenciasGestao = lazy(() => import('./pages/OcorrenciasGestao'));
@@ -42,6 +50,7 @@ function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/cadastro" element={<CadastroMorador />} />
+          <Route path="/cadastro-gestor" element={<CadastroGestor />} />
           <Route path="/novo-condominio" element={<NovoCondominio />} />
           
           {/* Rotas de Morador (SINDICO e MASTER herdam) */}
@@ -50,24 +59,29 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} exigeMorador />}>
             <Route path="/ocorrencia" element={<Ocorrencia />} />
             <Route path="/reclamacao" element={<Reclamacao />} />
-            <Route path="/feed" element={<FeedOcorrencias />} />
             <Route path="/solicitacoes" element={<MinhasSolicitacoes />} />
+          </Route>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO', 'MASTER']} />}>
+            <Route path="/feed" element={<FeedOcorrencias />} />
           </Route>
 
           {/* Encomendas: o morador (e o síndico, que também mora) vê as do apartamento; o livro é da portaria e da gestão */}
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/minhas-encomendas" element={<Encomendas key="minhas" modo="minhas" />} />
           </Route>
           <Route element={<ProtectedRoute allowedRoles={['FUNCIONARIO', 'SINDICO', 'MASTER']} />}>
             <Route path="/encomendas" element={<Encomendas key="livro" modo="livro" />} />
+            <Route path="/portaria/convidados" element={<ConvidadosPortaria />} />
           </Route>
 
           {/* Reservas de dependências: morador e síndico */}
-          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} />}>
+          <Route element={<ProtectedRoute allowedRoles={['MORADOR', 'SINDICO']} exigeMorador />}>
             <Route path="/reservas" element={<Reservas />} />
+            <Route path="/mudanca" element={<Mudanca />} />
+            <Route path="/convidados" element={<ConvidadosMorador />} />
           </Route>
           
           {/* Painel de Manutenção/Funcionário */}
@@ -84,6 +98,17 @@ function App() {
             <Route path="/abertas-prolongadas" element={<OcorrenciasGestao key="abertas" modo="abertas" />} />
             <Route path="/andamento-prolongado" element={<OcorrenciasGestao key="prolongadas" modo="prolongadas" />} />
             <Route path="/funcionarios" element={<GestaoFuncionarios />} />
+            {/* Administração (Síndico · Blocos · Dependências · Funcionários): Master e síndico */}
+            <Route path="/administracao" element={<Administracao />} />
+            <Route path="/blocos" element={<BlocosCondominio />} />
+            <Route path="/dependencias" element={<DependenciasCondominio />} />
+            <Route path="/administracao/mudancas" element={<ConfigMudancas />} />
+            <Route path="/mudancas" element={<MudancasSindico />} />
+          </Route>
+
+          {/* Central do gestor de condomínios (síndico profissional): só ele */}
+          <Route element={<ProtectedRoute allowedRoles={['SINDICO']} exigeGestor />}>
+            <Route path="/central" element={<CentralGestor />} />
           </Route>
 
           {/* Reclamações: só o síndico vê e responde */}
@@ -99,8 +124,6 @@ function App() {
           {/* Painel de Governança Global (Master) */}
           <Route element={<ProtectedRoute allowedRoles={['MASTER']} />}>
             <Route path="/painel-master" element={<PainelMaster />} />
-            <Route path="/blocos" element={<BlocosCondominio />} />
-            <Route path="/dependencias" element={<DependenciasCondominio />} />
           </Route>
           
           {/* Equipe Habitare: aprovação de condomínios */}

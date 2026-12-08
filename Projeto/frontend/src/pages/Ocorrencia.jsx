@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import BotaoCamera from '../components/CameraFoto';
 import { 
   FileText,
@@ -15,10 +15,9 @@ import {
   Building,
   UploadCloud,
   Image as ImageIcon,
-  Film,
   CheckCircle2,
-  Trash2,
-  Info
+  Info,
+  Play
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import NotificationMenu from '../components/NotificationMenu';
@@ -72,19 +71,32 @@ const Ocorrencia = () => {
     e.target.value = ''; // permite escolher/tirar outra foto em seguida
   };
 
+  // Cada anexo ganha uma miniatura (endereço temporário do navegador, liberado ao remover ou sair)
+  const urlsAbertas = useRef(new Set());
+  useEffect(() => () => { urlsAbertas.current.forEach(u => URL.revokeObjectURL(u)); }, []);
+
   const handleFiles = (newFiles) => {
-    const fileArray = Array.from(newFiles).map(file => ({
-      file,
-      id: Math.random().toString(36).substring(7),
-      name: file.name,
-      size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
-      type: file.type
-    }));
+    const fileArray = Array.from(newFiles).map(file => {
+      const url = URL.createObjectURL(file);
+      urlsAbertas.current.add(url);
+      return {
+        file,
+        id: Math.random().toString(36).substring(7),
+        name: file.name,
+        size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+        type: file.type,
+        url,
+      };
+    });
     setFiles(prev => [...prev, ...fileArray]);
   };
 
   const removeFile = (id) => {
-    setFiles(prev => prev.filter(f => f.id !== id));
+    setFiles(prev => {
+      const sai = prev.find(f => f.id === id);
+      if (sai?.url) { URL.revokeObjectURL(sai.url); urlsAbertas.current.delete(sai.url); }
+      return prev.filter(f => f.id !== id);
+    });
   };
   
   const onButtonClick = () => {
@@ -349,24 +361,18 @@ const Ocorrencia = () => {
                       </div>
 
                       {files.length > 0 && (
-                        <div className="attached-files-list">
+                        <div className="anexos-miniaturas">
                           {files.map(file => (
-                            <div key={file.id} className="file-preview-card">
-                               <div className="file-icon-box">
-                                 {file.type.includes('image') ? <ImageIcon size={20} className="file-image-icon"/> : <Film size={20} className="file-video-icon"/>}
-                               </div>
-                               <div className="file-details">
-                                 <span className="file-name">{file.name}</span>
-                                 <span className="file-size">{file.size}</span>
-                               </div>
-                               <button 
-                                 type="button" 
-                                 className="file-remove-btn" 
-                                 onClick={() => removeFile(file.id)}
-                                 title="Remover anexo"
-                               >
-                                 <Trash2 size={16} />
-                               </button>
+                            <div key={file.id} className="anexo-miniatura" title={`${file.name} · ${file.size}`}>
+                              {file.type.startsWith('video')
+                                ? <>
+                                    <video src={file.url} muted playsInline preload="metadata" />
+                                    <span className="anexo-play" aria-hidden="true"><Play size={18} /></span>
+                                  </>
+                                : <img src={file.url} alt={file.name} />}
+                              <button type="button" className="anexo-remover" onClick={() => removeFile(file.id)} aria-label={`Remover ${file.name}`}>
+                                <X size={14} />
+                              </button>
                             </div>
                           ))}
                         </div>

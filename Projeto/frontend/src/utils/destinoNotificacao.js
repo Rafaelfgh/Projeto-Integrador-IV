@@ -6,7 +6,7 @@ import { supabase } from '../backend/supabaseClient';
 // ?aviso=, ?recado= e ?condominio= (painel do Dev).
 
 const INICIO = {
-  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/painel',
+  DEV: '/painel-dev', MASTER: '/painel-master', SINDICO: '/dashboard',
   FUNCIONARIO: '/painel-funcionario', MORADOR: '/avisos',
 };
 
@@ -47,6 +47,8 @@ export const destinoDaNotificacao = async (notificacao, papel) => {
       return id ? `/minhas-encomendas?encomenda=${id}` : '/minhas-encomendas';
     case 'exclusao': // pedido de exclusão de conta (Equipe Habitare)
       return '/exclusoes-conta';
+    case 'mudanca': // agendada/cancelada: a gestão vê a lista; o morador, a própria mudança
+      return gestao && tipo !== 'MUDANCA_REVOGADA' ? '/mudancas' : '/mudanca';
     case 'reserva': // reserva cancelada porque a dependência foi removida
       return '/reservas';
     case 'recado':
@@ -57,7 +59,7 @@ export const destinoDaNotificacao = async (notificacao, papel) => {
     case 'perfil':
       return tipo === 'TROCAR_SENHA' ? '/primeiro-acesso' : '/perfil';
     case 'sindico':
-      return tipo === 'SINDICO_PROMOVIDO' ? '/painel' : '/avisos';
+      return tipo === 'SINDICO_PROMOVIDO' ? '/dashboard' : '/avisos';
     case 'morador':
     case 'funcionario':
       if (tipo === 'NOVO_CADASTRO') return '/painel-master?tab=usuarios&sub=pendentes';

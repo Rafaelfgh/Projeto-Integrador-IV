@@ -8,12 +8,13 @@ import ContextBanner from '../components/ContextBanner';
 import AvatarUsuario from '../components/AvatarUsuario';
 import EditorBlocos from '../components/EditorBlocos';
 import Janela from '../components/Janela';
+import AbasAdministracao from '../components/AbasAdministracao';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../backend/supabaseClient';
 import './Dashboard.css';
 import './BlocosCondominio.css';
 
-// Blocos do condomínio (só o master): adicionar a qualquer momento; remover só blocos
+// Blocos do condomínio (Master e síndico, aba Administração): adicionar a qualquer momento; remover só blocos
 // sem moradores (o banco confere e nunca deixa o condomínio sem nenhum bloco).
 const BlocosCondominio = () => {
   const navigate = useNavigate();
@@ -114,6 +115,7 @@ const BlocosCondominio = () => {
         <ContextBanner />
 
         <div className="dashboard-content-scroll">
+          <AbasAdministracao ativa="blocos" />
           <div className="bc-container">
             <section className="bc-card">
               <header className="bc-card-topo">

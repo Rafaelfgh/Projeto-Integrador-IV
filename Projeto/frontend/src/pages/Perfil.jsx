@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import AvatarUsuario from '../components/AvatarUsuario';
 import ExcluirConta from '../components/ExcluirConta';
+import FotoGestor from '../components/FotoGestor';
+import { documentoParaExibir } from '../utils/gestor';
 import { 
   User, Shield, Bell, Activity, Menu, MapPin, 
   Camera, Lock, Mail, Smartphone, Monitor, Globe,
@@ -32,6 +34,7 @@ const Perfil = () => {
   // --- LOGIC: Identificar Tabela e Condomínio ---
   const [condominioName, setCondominioName] = useState('Carregando condomínio...');
   const [tableName, setTableName] = useState('');
+  const [documentoGestor, setDocumentoGestor] = useState('');
 
   useEffect(() => {
     const fetchCondominio = async () => {
@@ -39,6 +42,15 @@ const Perfil = () => {
         let condId = null;
         let table = '';
 
+        if (currentUser.profissional) {
+          // Gestor de condomínios: o condomínio vem do perfil (o que está aberto agora)
+          setTableName('sindicos_profissionais');
+          setCondominioName(currentUser.condominio_nome || 'Nenhum condomínio ainda');
+          const { data: doc } = await supabase.from('sindicos_profissionais')
+            .select('tipo_documento, documento').eq('id', currentUser.id).maybeSingle();
+          setDocumentoGestor(documentoParaExibir(doc?.tipo_documento, doc?.documento) || '—');
+          return;
+        }
         if (currentUser.role === 'MASTER') {
           table = 'Masters';
           const { data } = await supabase.from('Masters').select('condominio_id').eq('id', currentUser.id).single();
@@ -81,7 +93,8 @@ const Perfil = () => {
   const getRoleVars = () => {
     switch (currentUser.role) {
       case 'MASTER': return { bannerClass: 'banner-master', avatarClass: 'avatar-master', roleBadge: 'role-master', roleName: 'Master Admin', mainColor: '#121417' };
-      case 'SINDICO': return { bannerClass: 'banner-sindico', avatarClass: 'avatar-sindico', roleBadge: 'role-sindico', roleName: 'Síndico', mainColor: '#121417' };
+      case 'SINDICO': if (currentUser.profissional) return { bannerClass: 'banner-sindico', avatarClass: 'avatar-sindico', roleBadge: 'role-sindico', roleName: 'Gestor de condomínios', mainColor: '#121417' };
+        return { bannerClass: 'banner-sindico', avatarClass: 'avatar-sindico', roleBadge: 'role-sindico', roleName: 'Síndico', mainColor: '#121417' };
       case 'FUNCIONARIO': return { bannerClass: 'banner-funcionario', avatarClass: 'avatar-funcionario', roleBadge: 'role-funcionario', roleName: 'Funcionário', mainColor: '#16a34a' };
       default: return { bannerClass: 'banner-morador', avatarClass: 'avatar-morador', roleBadge: 'role-morador', roleName: 'Morador', mainColor: '#ea580c' };
     }
@@ -223,7 +236,7 @@ const Perfil = () => {
                       <Building size={14} color={roleVars.mainColor} />
                       <strong>{condominioName}</strong>
                     </span>
-                    {(currentUser.role === 'MORADOR' || currentUser.role === 'SINDICO') && currentUser.unidade !== condominioName && (
+                    {(currentUser.role === 'MORADOR' || currentUser.role === 'SINDICO') && !currentUser.profissional && currentUser.unidade !== condominioName && (
                       <>
                         <span style={{color:'#cbd5e1'}}>•</span>
                         <span style={{display:'flex', alignItems:'center', gap:'4px'}}>
@@ -291,6 +304,31 @@ const Perfil = () => {
 
                     <div className="saas-divider"></div>
 
+                    {currentUser.profissional ? (
+                      <>
+                        <h4 className="settings-section-title">Gestor de condomínios</h4>
+                        <p className="settings-section-desc">O Master de cada condomínio encontra você pelo seu @.</p>
+                        <div className="saas-grid">
+                          <div className="saas-form-group">
+                            <label className="saas-label">Seu @</label>
+                            <input className="saas-input readonly" type="text" value={`@${currentUser.usuario}`} disabled />
+                          </div>
+                          <div className="saas-form-group">
+                            <label className="saas-label">CPF / CNPJ</label>
+                            <input className="saas-input readonly" type="text" value={documentoGestor} disabled />
+                          </div>
+                          <FotoGestor />
+                        </div>
+                        <div className="saas-form-group">
+                          <label className="saas-label">Condomínios que você administra</label>
+                          {currentUser.condominios.length === 0
+                            ? <p className="settings-section-desc">Nenhum ainda. Passe o seu @ ao Master do condomínio.</p>
+                            : <ul style={{ margin: 0, paddingLeft: '1.1rem', color: '#334155' }}>
+                                {currentUser.condominios.map(c => <li key={c.id}>{c.nome}</li>)}
+                              </ul>}
+                        </div>
+                      </>
+                    ) : (<>
                     <h4 className="settings-section-title">Dados Restritos</h4>
                     <p className="settings-section-desc">Estas informações não podem ser alteradas diretamente.</p>
                     
@@ -304,6 +342,7 @@ const Perfil = () => {
                         <input className="saas-input readonly" type="text" value={currentUser.unidade} disabled />
                       </div>
                     </div>
+                    </>)}
 
                   </div>
                 )}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { EtiquetaUrgente } from '../components/EtiquetaUrgente';
+import { urgentesPrimeiro } from '../utils/statusOcorrencia';
 import { PlacaLocal, FaixaStatus } from '../components/Placa';
 import { separarLocal } from '../utils/placa';
 import ErroCarregamento from '../components/ErroCarregamento';
@@ -123,7 +125,7 @@ const OcorrenciasGestao = ({ modo }) => {
     { key: 'Em Andamento', label: 'Em andamento' },
     { key: 'Resolvida',    label: 'Concluídas' },
   ];
-  const visiveis = modo === 'pessoais' ? itens.filter(o => o.status === aba) : itens;
+  const visiveis = urgentesPrimeiro(modo === 'pessoais' ? itens.filter(o => o.status === aba) : itens);
 
   return (
     <div className="dashboard-layout">
@@ -180,6 +182,7 @@ const OcorrenciasGestao = ({ modo }) => {
                         ocorrencia={item}
                         unidade={{ bloco: item.Moradores?.bloco, apartamento: item.Moradores?.apartamento }}
                         categoriaNome={porSlug[item.categoria]?.nome}
+                        extra={item.urgente && <EtiquetaUrgente />}
                       />
 
                       <div className="placa-corpo">

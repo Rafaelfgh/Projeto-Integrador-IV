@@ -324,3 +324,8 @@
 }
 
 .nc-unidade-escolhida svg { flex-shrink: 0; color: var(--role-primary-color); }
+
+/* Campo do @ do gestor: símbolo fixo à esquerda */
+.nc-input-arroba { position: relative; }
+.nc-input-arroba > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+.nc-input-arroba > .nc-input { padding-left: 34px; width: 100%; }

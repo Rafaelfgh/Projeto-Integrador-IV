@@ -11,3 +11,6 @@ CLAUDE/
 
 # Mapa do código gerado pelo graphify (local)
 graphify-out/
+
+# Rascunho de execução dos planos (superpowers)
+.superpowers/
