@@ -18,7 +18,7 @@ import { supabase } from '../backend/supabaseClient';
 import { EVENTO_CONTADORES } from '../hooks/useContadoresGestao';
 import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import { protocoloOcorrencia } from '../utils/protocolo';
-import { OCORRENCIA_CAMPOS, carregarNomes, assinarEvidencias } from '../services/ocorrenciaService';
+import { OCORRENCIA_CAMPOS, carregarNomes, assinarEvidencias, assinarAnexos, anexosAssinados } from '../services/ocorrenciaService';
 import './Dashboard.css';
 import './OcorrenciasConcluidas.css';
 
@@ -104,9 +104,10 @@ const OcorrenciasConcluidas = () => {
     historico.forEach(h => { (histPorOcorrencia[h.ocorrencia_id] ||= []).push(h); });
 
     // Crédito da conclusão = quem mudou o status para Concluída
-    const [mapaNomes, mapaFotos] = await Promise.all([
+    const [mapaNomes, mapaFotos, mapaAnexos] = await Promise.all([
       carregarNomes(lista.map(o => o.concluida_por)),
       assinarEvidencias(lista.flatMap(o => o.conclusao_evidencias || [])),
+      assinarAnexos(lista.flatMap(o => o.anexos || [])),
     ]);
 
     setItens(lista.map(o => ({
@@ -115,7 +116,7 @@ const OcorrenciasConcluidas = () => {
       resolucao:       (o.conclusao_descricao || o.conclusao_evidencias?.length)
         ? { descricao: o.conclusao_descricao, evidencias: o.conclusao_evidencias || [] }
         : null,
-      anexos:          Array.isArray(o.anexos) ? o.anexos : [],
+      anexos:          anexosAssinados(o.anexos, mapaAnexos),
       moradorNome:     o.Moradores?.nome || 'Morador',
       unidade:         o.Moradores ? `Bloco ${o.Moradores.bloco} · Apt ${o.Moradores.apartamento}` : '',
       funcionarioNome: o.concluida_por ? (o.concluida_por_nome || mapaNomes[o.concluida_por] || 'Administração') : null,

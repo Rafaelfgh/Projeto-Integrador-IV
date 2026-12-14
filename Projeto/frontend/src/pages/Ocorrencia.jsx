@@ -134,8 +134,8 @@ const Ocorrencia = () => {
           continue;
         }
         
-        const { data: { publicUrl } } = supabase.storage.from('anexos').getPublicUrl(fileName);
-        uploadedUrls.push(publicUrl);
+        // Bucket privado: guarda só o caminho; as telas geram um link temporário para mostrar
+        uploadedUrls.push(fileName);
       }
 
       // 2. Inserir ocorrência no banco

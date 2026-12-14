@@ -1,5 +1,6 @@
 import { supabase } from '../backend/supabaseClient';
 import { reduzirImagem } from '../utils/imagem';
+import { caminhoAnexo } from '../utils/anexos';
 
 // Colunas usadas nas telas de ocorrência (inclui andamento e conclusão)
 export const OCORRENCIA_CAMPOS =
@@ -38,6 +39,25 @@ export const assinarEvidencias = async (caminhos) => {
   }
   return Object.fromEntries((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
 };
+
+// Fotos que o morador anexou (bucket privado 'anexos'): links temporários de 1 h.
+// Devolve { valorGuardadoNoBanco: linkTemporario }; o banco só assina o que a pessoa pode ver.
+export const assinarAnexos = async (valores) => {
+  const lista = (valores || []).filter(Boolean);
+  const caminhos = [...new Set(lista.map(caminhoAnexo).filter(Boolean))];
+  if (caminhos.length === 0) return {};
+  const { data, error } = await supabase.storage.from('anexos').createSignedUrls(caminhos, 3600);
+  if (error) {
+    console.error('Erro ao gerar links dos anexos:', error);
+    return {};
+  }
+  const porCaminho = Object.fromEntries((data || []).filter(d => d.signedUrl).map(d => [d.path, d.signedUrl]));
+  return Object.fromEntries(lista.map(v => [v, porCaminho[caminhoAnexo(v)]]).filter(([, link]) => link));
+};
+
+// Troca os anexos guardados pelos links temporários (some o que não pôde ser assinado)
+export const anexosAssinados = (anexos, mapa) =>
+  (Array.isArray(anexos) ? anexos : []).map(a => mapa[a]).filter(Boolean);
 
 // Envia fotos (reduzidas) para <condominio>/<ocorrencia>/[subpasta/]<arquivo> e devolve os caminhos
 // (subpasta 'conversa' = fotos da conversa das ocorrências pessoais)
