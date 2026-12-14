@@ -9,7 +9,7 @@ import { useCategorias } from '../hooks/useCategorias';
 import { protocoloOcorrencia } from '../utils/protocolo';
 import { garantirSemPalavrao } from '../utils/palavroes';
 import {
-  OCORRENCIA_CAMPOS, MIN_DESCRICAO, carregarNomes, assinarEvidencias, enviarEvidencias, mudarStatus,
+  OCORRENCIA_CAMPOS, MIN_DESCRICAO, carregarNomes, assinarEvidencias, enviarEvidencias, mudarStatus, assinarAnexos, anexosAssinados,
 } from '../services/ocorrenciaService';
 import AtualizacaoOcorrencia from './AtualizacaoOcorrencia';
 import ConversaOcorrencia from './ConversaOcorrencia';
@@ -54,7 +54,7 @@ const GerenciarOcorrencia = ({ ocorrenciaId, onFechar, onAtualizada }) => {
       return;
     }
 
-    const [mapaNomes, mapaFotos, hist, funcs, esp] = await Promise.all([
+    const [mapaNomes, mapaFotos, hist, funcs, esp, mapaAnexos] = await Promise.all([
       carregarNomes([data.morador_id, data.atribuido_a, data.andamento_por, data.concluida_por, data.analise_por]),
       assinarEvidencias(data.conclusao_evidencias || []),
       supabase.from('ocorrencia_historico')
@@ -64,10 +64,11 @@ const GerenciarOcorrencia = ({ ocorrenciaId, onFechar, onAtualizada }) => {
       supabase.from('Funcionarios').select('id, nome')
         .eq('condominio_id', data.condominio_id).eq('status', 'ATIVO').order('nome'),
       supabase.from('funcionario_especialidades').select('funcionario_id').eq('categoria', data.categoria),
+      assinarAnexos(data.anexos || []),
     ]);
 
     const especialistas = new Set((esp.data || []).map(e => e.funcionario_id));
-    setOc(data);
+    setOc({ ...data, anexos: anexosAssinados(data.anexos, mapaAnexos) });
     setNomes(mapaNomes);
     setFotos(mapaFotos);
     setHistorico(hist.data || []);

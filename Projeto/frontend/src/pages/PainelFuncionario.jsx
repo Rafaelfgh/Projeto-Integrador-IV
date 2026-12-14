@@ -42,7 +42,7 @@ import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import { protocoloOcorrencia } from '../utils/protocolo';
 import { contemPalavrao, garantirSemPalavrao, MSG_PALAVRAO } from '../utils/palavroes';
 import {
-  OCORRENCIA_CAMPOS, MIN_DESCRICAO, carregarNomes, assinarEvidencias, enviarEvidencias, mudarStatus,
+  OCORRENCIA_CAMPOS, MIN_DESCRICAO, carregarNomes, assinarEvidencias, enviarEvidencias, mudarStatus, assinarAnexos, anexosAssinados,
 } from '../services/ocorrenciaService';
 
 import './Dashboard.css';
@@ -502,9 +502,10 @@ const PainelFuncionario = () => {
       infoMoradores = Object.fromEntries((moradores || []).map(m => [m.id, m]));
     }
 
-    const [mapaNomes, mapaFotos] = await Promise.all([
+    const [mapaNomes, mapaFotos, mapaAnexos] = await Promise.all([
       carregarNomes(lista.flatMap(o => [o.andamento_por, o.concluida_por])),
       assinarEvidencias(lista.flatMap(o => o.conclusao_evidencias || [])),
+      assinarAnexos(lista.flatMap(o => o.anexos || [])),
     ]);
 
     const tarefas = lista.map(o => {
@@ -512,7 +513,7 @@ const PainelFuncionario = () => {
       return {
         ...o,
         status:       o.status || 'Aberta',
-        anexos:       Array.isArray(o.anexos) ? o.anexos : [],
+        anexos:       anexosAssinados(o.anexos, mapaAnexos),
         morador_nome: morador?.nome || 'Morador',
         morador_bloco: morador?.bloco || '',
         morador_apto:  morador?.apartamento || '',

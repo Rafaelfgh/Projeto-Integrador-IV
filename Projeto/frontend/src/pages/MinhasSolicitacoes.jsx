@@ -40,7 +40,7 @@ import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import AtualizacaoOcorrencia from '../components/AtualizacaoOcorrencia';
 import ConversaOcorrencia from '../components/ConversaOcorrencia';
 import Janela from '../components/Janela';
-import { carregarNomes, assinarEvidencias } from '../services/ocorrenciaService';
+import { carregarNomes, assinarEvidencias, assinarAnexos, anexosAssinados } from '../services/ocorrenciaService';
 import { protocoloOcorrencia, protocoloReclamacao } from '../utils/protocolo';
 import { lerReclamacao } from '../utils/reclamacao';
 import './Dashboard.css';
@@ -113,9 +113,10 @@ const MinhasSolicitacoes = () => {
       }
 
       // Nomes (responsável, quem colocou em andamento, quem concluiu) e fotos das provas
-      const [mapaNomes, mapaFotos] = await Promise.all([
+      const [mapaNomes, mapaFotos, mapaAnexos] = await Promise.all([
         carregarNomes((occ || []).flatMap(o => [o.atribuido_a, o.andamento_por, o.concluida_por])),
         assinarEvidencias((occ || []).flatMap(o => o.conclusao_evidencias || [])),
+        assinarAnexos([...(occ || []), ...(rec || [])].flatMap(x => x.anexos || [])),
       ]);
       setNomes(mapaNomes);
       setFotos(mapaFotos);
@@ -137,7 +138,7 @@ const MinhasSolicitacoes = () => {
           timestamp: new Date(o.created_at).getTime(),
           createdAt: o.created_at,
           updatedAt: o.updated_at,
-          anexos: Array.isArray(o.anexos) ? o.anexos : [],
+          anexos: anexosAssinados(o.anexos, mapaAnexos),
           temAnexo: Array.isArray(o.anexos) && o.anexos.length > 0,
           funcionarioNome: o.atribuido_a ? (mapaNomes[o.atribuido_a] || null) : null,
           pessoal: o.privacidade === 'pessoal',
@@ -166,7 +167,7 @@ const MinhasSolicitacoes = () => {
           createdAt: r.created_at,
           blocoDenunciado: r.bloco_denunciado,
           apartamentoDenunciado: r.apartamento_denunciado,
-          anexos: Array.isArray(r.anexos) ? r.anexos : [],
+          anexos: anexosAssinados(r.anexos, mapaAnexos),
           temAnexo: Array.isArray(r.anexos) && r.anexos.length > 0,
         })));
       }

@@ -22,7 +22,7 @@ import { useVisualizadorImagem } from '../contexts/visualizadorImagem';
 import AtualizacaoOcorrencia from '../components/AtualizacaoOcorrencia';
 import GerenciarOcorrencia from '../components/GerenciarOcorrencia';
 import Janela from '../components/Janela';
-import { OCORRENCIA_CAMPOS, carregarNomes, assinarEvidencias } from '../services/ocorrenciaService';
+import { OCORRENCIA_CAMPOS, carregarNomes, assinarEvidencias, assinarAnexos, anexosAssinados } from '../services/ocorrenciaService';
 import { protocoloOcorrencia } from '../utils/protocolo';
 import './Dashboard.css';
 import './FeedOcorrencias.css';
@@ -101,7 +101,7 @@ const FeedOcorrencias = () => {
     const lista = occData || [];
     const ids   = lista.map(o => o.id);
 
-    const [mapaNomes, mapaFotos, coments] = await Promise.all([
+    const [mapaNomes, mapaFotos, coments, mapaAnexos] = await Promise.all([
       carregarNomes(lista.flatMap(o => [o.morador_id, o.atribuido_a, o.andamento_por, o.concluida_por])),
       assinarEvidencias(lista.flatMap(o => o.conclusao_evidencias || [])),
       ids.length
@@ -110,6 +110,7 @@ const FeedOcorrencias = () => {
             .in('ocorrencia_id', ids)
             .order('created_at')
         : { data: [] },
+      assinarAnexos(lista.flatMap(o => o.anexos || [])),
     ]);
     if (coments.error) console.error('Erro ao carregar comentários:', coments.error);
 
@@ -118,7 +119,7 @@ const FeedOcorrencias = () => {
     setOcorrencias(lista.map(o => ({
       ...o,
       status:          o.status || 'Aberta',
-      anexos:          Array.isArray(o.anexos) ? o.anexos : [],
+      anexos:          anexosAssinados(o.anexos, mapaAnexos),
       moradorNome:     mapaNomes[o.morador_id] || 'Morador',
       funcionarioNome: o.atribuido_a ? (mapaNomes[o.atribuido_a] || null) : null,
       concluidaPor:    o.concluida_por ? (o.concluida_por_nome || mapaNomes[o.concluida_por] || 'Administração') : null,

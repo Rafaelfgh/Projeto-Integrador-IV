@@ -113,8 +113,8 @@ const Reclamacao = () => {
         const fileName = `reclamacao-${currentUser.id}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
         const { error: uploadError } = await supabase.storage.from('anexos').upload(fileName, arquivo);
         if (uploadError) { console.error('Erro no upload', uploadError); continue; }
-        const { data: { publicUrl } } = supabase.storage.from('anexos').getPublicUrl(fileName);
-        uploadedUrls.push(publicUrl);
+        // Bucket privado: guarda só o caminho; as telas geram um link temporário para mostrar
+        uploadedUrls.push(fileName);
       }
 
       // Insert com bloco e apartamento separados

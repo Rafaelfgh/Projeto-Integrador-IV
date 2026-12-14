@@ -329,3 +329,25 @@ describe('convidados', () => {
     expect(textoVencimento('2026-12-07T14:00:00', agora)).toBe('vencida');
   });
 });
+
+// Anexos das ocorrências/reclamações: o banco guarda o link público antigo ou só o caminho
+import { caminhoAnexo } from './anexos';
+
+describe('caminhoAnexo', () => {
+  const base = 'https://jriqexuopvbsomzvhbgj.supabase.co/storage/v1/object/public/anexos/';
+  it('tira o caminho de dentro do link público antigo', () => {
+    expect(caminhoAnexo(base + 'abc-123.jpg')).toBe('abc-123.jpg');
+    expect(caminhoAnexo(base + 'reclamacao-abc-xyz.JPG')).toBe('reclamacao-abc-xyz.JPG');
+  });
+  it('aceita o caminho já sozinho (fotos novas)', () => {
+    expect(caminhoAnexo('abc-123.webp')).toBe('abc-123.webp');
+  });
+  it('ignora link de outro lugar e valor vazio', () => {
+    expect(caminhoAnexo('https://exemplo.com/foto.jpg')).toBeNull();
+    expect(caminhoAnexo('')).toBeNull();
+    expect(caminhoAnexo(null)).toBeNull();
+  });
+  it('decodifica caracteres do link', () => {
+    expect(caminhoAnexo(base + 'foto%20nova.jpg')).toBe('foto nova.jpg');
+  });
+});
